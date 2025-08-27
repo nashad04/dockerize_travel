@@ -9,35 +9,35 @@ const Slider = () => {
   const [error, setError] = useState(null);
   const fullText = "Welcome To";
 
-  // Cloudinary cloud name must match backend settings
-  const CLOUDINARY_CLOUD_NAME = "djbf0hou3";
+    // Cloudinary cloud name must match backend settings
+    const CLOUDINARY_CLOUD_NAME = "djbf0hou3";
 
-  // Normalize image URL from backend (Cloudinary or Django media)
-  const getImageUrl = (img) => {
-    if (!img) {
-      console.warn("Image is null or undefined, using fallback");
-      return "https://via.placeholder.com/300"; // Fallback to known URL
-    }
-    if (typeof img === "string" && (img.startsWith("http://") || img.startsWith("https://"))) {
-      return img;
-    }
-    if (typeof img === "object" && img !== null) {
-      if (img instanceof File) return URL.createObjectURL(img);
-      if (typeof img.url === "string") return getImageUrl(img.url);
-      if (typeof img.image === "string") return getImageUrl(img.image);
-    }
-    if (typeof img === "string") {
-      const cleanPath = img.startsWith("/") ? img.substring(1) : img;
-      if (cleanPath.startsWith("media/") || cleanPath.startsWith("static/")) {
-        return `${BackendUrl}/${cleanPath}`;
+    // Normalize image URL from backend (Cloudinary or Django media)
+    const getImageUrl = (img) => {
+      if (!img) {
+        console.warn("Image is null or undefined, using fallback");
+        return "https://via.placeholder.com/300"; // Fallback to known URL
       }
-      const hasDeliveryPrefix = /^(image|video|raw)\//.test(cleanPath);
-      const cloudinaryPath = hasDeliveryPrefix ? cleanPath : `image/upload/${cleanPath}`;
-      return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/${cloudinaryPath}`;
-    }
-    console.warn("Image format invalid, using fallback");
-    return "https://via.placeholder.com/300";
-  };
+      if (typeof img === "string" && (img.startsWith("http://") || img.startsWith("https://"))) {
+        return img;
+      }
+      if (typeof img === "object" && img !== null) {
+        if (img instanceof File) return URL.createObjectURL(img);
+        if (typeof img.url === "string") return getImageUrl(img.url);
+        if (typeof img.image === "string") return getImageUrl(img.image);
+      }
+      if (typeof img === "string") {
+        const cleanPath = img.startsWith("/") ? img.substring(1) : img;
+        if (cleanPath.startsWith("media/") || cleanPath.startsWith("static/")) {
+          return `${BackendUrl}/${cleanPath}`;
+        }
+        const hasDeliveryPrefix = /^(image|video|raw)\//.test(cleanPath);
+        const cloudinaryPath = hasDeliveryPrefix ? cleanPath : `image/upload/${cleanPath}`;
+        return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/${cloudinaryPath}`;
+      }
+      console.warn("Image format invalid, using fallback");
+      return "https://via.placeholder.com/300";
+    };
 
   // Fetch items from backend
   useEffect(() => {

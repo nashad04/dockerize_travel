@@ -87,7 +87,16 @@ const Orders = () => {
         throw new Error(`Failed to approve booking: ${response.status} ${response.statusText}`);
       }
 
-      setApprovalStatus("success");
+      // Parse backend response to check email status
+      const result = await response.json();
+      if (result.email_sent === false) {
+        setApprovalStatus("email_failed");
+      } else if (result.email_sent === true) {
+        setApprovalStatus("success");
+      } else {
+        setApprovalStatus("success"); // fallback if backend doesn't return email_sent
+      }
+
       fetchBookings();
       setTimeout(() => {
         setApprovalStatus(null);
@@ -174,11 +183,14 @@ const Orders = () => {
               ? "bg-green-100 text-green-700"
               : approvalStatus === "error"
               ? "bg-red-100 text-red-700"
+              : approvalStatus === "email_failed"
+              ? "bg-yellow-100 text-yellow-700"
               : "bg-blue-100 text-blue-700"
           }`}
         >
           {approvalStatus === "sending" && "Sending approval email..."}
           {approvalStatus === "success" && "Booking approved and email sent successfully!"}
+          {approvalStatus === "email_failed" && "Booking approved, but email was NOT sent. Please check backend email configuration."}
           {approvalStatus === "error" && "Failed to approve booking. Please try again."}
         </div>
       )}
@@ -273,6 +285,29 @@ const Orders = () => {
                       Approve
                     </button>
                   )}
+                  <button
+                    onClick={async () => {
+                      setLoading(true);
+                      setError(null);
+                      try {
+                        // Use the correct endpoint for delete (with trailing slash)
+                        const response = await fetch(`${BackendUrl}/api/bookings/${booking.id}/delete/`, {
+                          method: "DELETE",
+                        });
+                        if (!response.ok) {
+                          throw new Error("Failed to delete booking");
+                        }
+                        fetchBookings();
+                      } catch (err) {
+                        setError(err.message);
+                      } finally {
+                        setLoading(false);
+                      }
+                    }}
+                    className="px-3 py-1 bg-red-600 text-white rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500"
+                  >
+                    Delete
+                  </button>
                 </td>
               </tr>
             ))}

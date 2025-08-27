@@ -19,6 +19,8 @@ import Video3 from "../assets/homepage/3.mp4";
 import Video4 from "../assets/homepage/4.mp4";
 import Video5 from "../assets/homepage/5.mp4";
 
+import "../App.css"; // <-- Import loader CSS
+
 // Add GSAP imports
 // import gsap from "gsap";
 // import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -36,6 +38,22 @@ const Home = ({ showMenu, setShowMenu }) => {
       return () => window.removeEventListener('popstate', closeMenuOnRoute);
     }
   }, [showMenu, setShowMenu]);
+
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Simulate loading for demonstration, or replace with real data loading
+    const timer = setTimeout(() => setLoading(false), 1000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+        <div className="loader"></div>
+      </div>
+    );
+  }
 
   return (
     <div className={`relative min-h-screen bg-gradient-to-b from-black via-black to-blue-900 ${showMenu ? 'overflow-hidden' : 'overflow-x-hidden'}`}>

@@ -33,12 +33,8 @@ SECRET_KEY = 'django-insecure-)*m7l1t+ix&law8e5#f-e!iv%jcc+-+do6!n4l*7bo=ps9z72+
  
 DEBUG = True
 # ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'citytourslanka.com,admin.citytourslanka.com').split(',')
-<<<<<<< HEAD
 ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'citytourslanka.com,admin.citytourslanka.com,127.0.0.1,localhost').split(',')
 # ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'citytourslanka.com,admin.citytourslanka.com,').split(',')
-=======
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'citytourslanka.com,admin.citytourslanka.com,').split(',')
->>>>>>> cc18ba0c1c23bf7d96990427da079cfe3aa74d4f
 
 # Application definition
 
@@ -98,7 +94,6 @@ DATABASES = {
     }
 }
 
-<<<<<<< HEAD
 # DATABASES = {
 #     'default': {
 #         'ENGINE': 'django.db.backends.postgresql',
@@ -124,8 +119,6 @@ DATABASES = {
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
-=======
->>>>>>> cc18ba0c1c23bf7d96990427da079cfe3aa74d4f
 
 AUTH_PASSWORD_VALIDATORS = [
     {
@@ -156,7 +149,6 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
-<<<<<<< HEAD
 # Cloudinary Storage Configuration
 CLOUDINARY_STORAGE = {
     'CLOUD_NAME': 'djbf0hou3',
@@ -169,14 +161,15 @@ DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
-
-=======
->>>>>>> cc18ba0c1c23bf7d96990427da079cfe3aa74d4f
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOWED_ORIGINS = [
     "https://admin.citytourslanka.com",
     "https://citytourslanka.com",
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:5174",
 ]
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_METHODS = [
@@ -202,13 +195,15 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 100 * 1024 * 1024  # 100 MB
 FILE_UPLOAD_MAX_MEMORY_SIZE = 100 * 1024 * 1024  # 100 MB
 
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
-EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
-EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True') == 'True'
-EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')
-EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL')
-EMAIL_USE_SSL = os.getenv('EMAIL_USE_SSL', 'False') == 'True'
+EMAIL_HOST = 'smtp.gmail.com'
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = 'm.mohamed.shinan@gmail.com'  # <-- Your Gmail address
+EMAIL_HOST_PASSWORD = 'ensvtyzpcyjdjnco'         # <-- Your Gmail App Password
+DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+
+# Remove or comment out EMAIL_USE_SSL unless you use port 465
+# EMAIL_USE_SSL = False
 
 SECURE_SSL_REDIRECT = not DEBUG
 SESSION_COOKIE_SECURE = True
@@ -220,7 +215,6 @@ SECURE_HSTS_SECONDS = 31536000  # 1 year
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 
-<<<<<<< HEAD
 # Trust the 'X-Forwarded-Proto' header from Nginx
 # SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') 
 
@@ -232,6 +226,6 @@ cloudinary.config(
     api_key = '846826115921222',
     api_secret = 'w2MtN2Sz6Hrh9uv9UNrsbKcyVzk',
 )
-=======
 APPEND_SLASH = False
->>>>>>> cc18ba0c1c23bf7d96990427da079cfe3aa74d4f
+
+ADMIN_EMAIL = 'nazadwork@gmail.com'  # <-- Set your admin email here

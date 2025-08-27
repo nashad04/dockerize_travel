@@ -11,6 +11,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollSmoother } from "gsap/ScrollSmoother";
 import {BackendUrl} from "../../BackendUrl";
+import "../../App.css"; // <-- Add this line at the top with other imports
 
 // Register GSAP plugin
 gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
@@ -48,6 +49,7 @@ const getImageUrl = (img) => {
 
   return "/placeholder.svg";
 };
+
 
 const PlaceCard = ({ place, onClick, buttonText = "Book Now" }) => {
   const cardRef = useRef(null);
@@ -93,6 +95,7 @@ const PlaceCard = ({ place, onClick, buttonText = "Book Now" }) => {
       >
         <img
           src={getImageUrl(place.main_image)}
+          onError={(e) => { e.currentTarget.src = fallbackImg; }}
           alt={place.title}
           className="w-full h-60 object-cover transition-transform duration-300"
         />
@@ -234,7 +237,11 @@ export default function TravelService() {
   const trendingPlace5 = trendingPlaces[4] || {};
 
   if (loading) {
-    return <div className="text-center py-20">Loading...</div>;
+    return (
+      <div className="flex justify-center items-center min-h-screen">
+        <div className="loader"></div>
+      </div>
+    );
   }
 
   return (

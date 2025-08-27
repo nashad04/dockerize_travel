@@ -158,7 +158,10 @@ const Navbar = ({ showMenu, setShowMenu }) => {
                     key={link.name}
                     className="py-5 px-3 hover:text-primary transition-colors"
                   >
-                    <NavLink to={link.link} activeClassName="active">
+                    <NavLink
+                      to={link.link}
+                      className={({ isActive }) => (isActive ? "active" : undefined)}
+                    >
                       {link.name}
                     </NavLink>
                   </li>

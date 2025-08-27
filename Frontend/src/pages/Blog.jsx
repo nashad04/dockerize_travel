@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import {BackendUrl} from "../BackendUrl";
+import "../App.css"; // <-- Import loader CSS
 
 const Blog = () => {
   const [blogPosts, setBlogPosts] = useState([]);
@@ -107,10 +108,8 @@ const Blog = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-black py-24 px-4 sm:px-6 lg:px-8 mt-16">
-        <div className="max-w-7xl mx-auto text-center">
-          <div className="text-white text-xl">Loading posts...</div>
-        </div>
+      <div className="flex justify-center items-center min-h-screen">
+        <div className="loader"></div>
       </div>
     );
   }

@@ -41,7 +41,7 @@ const iconMap = {
   5: <HeartPulse className="h-10 w-10" />,
 };
 
-export default function ContactSection({ onOrderClick }) {
+export default function ContactSection({ onOrderClick = () => {} }) {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -348,11 +348,11 @@ ServiceCard.propTypes = {
   title: PropTypes.string.isRequired,
   description: PropTypes.string.isRequired,
   additionalText: PropTypes.string.isRequired,
-  onOrderClick: PropTypes.func.isRequired,
+  onOrderClick: PropTypes.func,
 };
 
 ContactSection.propTypes = {
-  onOrderClick: PropTypes.func.isRequired,
+  onOrderClick: PropTypes.func,
 };
 
 // ContactCard component

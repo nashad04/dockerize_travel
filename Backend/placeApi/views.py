@@ -311,7 +311,35 @@ def create_booking(request):
                 pass
     serializer = BookingSerializer(data=data)
     if serializer.is_valid():
-        serializer.save()
+        booking = serializer.save()
+        # Send email to admin after booking is created
+        try:
+            admin_email = getattr(settings, 'ADMIN_EMAIL', None)
+            if admin_email:
+                subject = 'New Booking Received'
+                message = f"""
+                A new booking has been placed!
+
+                Name: {booking.user_name}
+                Email: {booking.email}
+                Phone: {booking.phone}
+                Place: {booking.place.title if booking.place else ''}
+                Arrival Date: {booking.arrival_date}
+                Adults: {booking.adults}
+                Children: {booking.children}
+                Children Ages: {booking.children_ages}
+                Special Requests: {booking.description}
+                Total Price: ${booking.price}
+                """
+                send_mail(
+                    subject,
+                    message,
+                    settings.DEFAULT_FROM_EMAIL,
+                    [admin_email],
+                    fail_silently=False,
+                )
+        except Exception as e:
+            logger.error(f"Failed to send admin booking email: {str(e)}")
         return Response(serializer.data, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -341,9 +369,14 @@ def update_booking(request, pk):
                     data['children_ages'] = json.loads(data['children_ages'])
                 except Exception:
                     pass
+        old_status = booking.status  # Save current status before update
         serializer = BookingSerializer(booking, data=data, partial=True)
         if serializer.is_valid():
-            # Check if status is being updated to approved
+            serializer.save()  # Save first to update status and other fields
+            booking.refresh_from_db()  # Get updated booking from DB
+            email_sent = False
+            # Only send email if status changed from not approved to approved
+            if old_status != "approved" and booking.status == "approved":
                 subject = 'Your Booking Has Been Approved!'
                 message = f"""
                 Dear {booking.user_name},
@@ -374,15 +407,19 @@ def update_booking(request, pk):
                         fail_silently=False,
                     )
                     logger.info(f"Successfully sent email to {booking.email}")
+                    email_sent = True
                 except Exception as e:
                     logger.error(f"Failed to send email: {str(e)}")
-                    serializer.save()
                     return Response({
+                        **serializer.data,
                         'message': 'Booking approved but email sending failed',
-                        'error': str(e)
+                        'error': str(e),
+                        'email_sent': False
                     }, status=status.HTTP_200_OK)
-                serializer.save()
-                return Response(serializer.data)
+            return Response({
+                **serializer.data,
+                'email_sent': email_sent
+            })
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     except Booking.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)

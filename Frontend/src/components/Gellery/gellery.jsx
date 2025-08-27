@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useInView } from "react-intersection-observer";
 import {BackendUrl} from "../../BackendUrl";
+import "../../App.css"; // <-- Add this import for loader CSS
 
 // Cloudinary cloud name must match backend settings
 const CLOUDINARY_CLOUD_NAME = "djbf0hou3";
@@ -110,6 +111,7 @@ const Gellery = () => {
 	const [galleryPhotos, setGalleryPhotos] = useState([]);
 	const [modalOpen, setModalOpen] = useState(false);
 	const [activeIndex, setActiveIndex] = useState(null);
+	const [loading, setLoading] = useState(true); // <-- Add loading state
 	const modalRef = useRef(null);
 
 	// Fetch gallery photos from backend
@@ -122,6 +124,7 @@ const Gellery = () => {
 			} catch {
 				setGalleryPhotos([]);
 			}
+			setLoading(false); // <-- Set loading to false after fetch
 		}
 		fetchGalleryPhotos();
 	}, []);
@@ -165,6 +168,14 @@ const Gellery = () => {
 	useEffect(() => {
 		window.scrollTo(0, 0);
 	}, []);
+
+	if (loading) {
+		return (
+			<div className="flex justify-center items-center min-h-screen">
+				<div className="loader"></div>
+			</div>
+		);
+	}
 
 	return (
 		<section className="relative w-full min-h-screen bg-gradient-to-br from-black via-black to-blue-900 overflow-hidden">

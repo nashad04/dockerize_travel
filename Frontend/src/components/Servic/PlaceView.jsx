@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import PropTypes from 'prop-types';
 import { motion, useSpring, useMotionValue } from "framer-motion";
 import {BackendUrl} from "../../BackendUrl";
+import "../../App.css";
 
 // Cloudinary cloud name must match backend settings
 const CLOUDINARY_CLOUD_NAME = "djbf0hou3";
@@ -183,6 +184,7 @@ const PlaceView = () => {
         return res.json();
       })
       .then((data) => {
+        console.log("Place API payload:", data);
         // Map backend fields to frontend model
         const mapped = {
           id: data.id,
@@ -210,33 +212,9 @@ const PlaceView = () => {
   }, [id]);
 
   if (loading) return (
-    <motion.div 
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="text-center py-20"
-    >
-      <div className="inline-block p-8 rounded-2xl bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl">
-        <motion.div
-          className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full"
-          animate={{
-            rotate: 360,
-          }}
-          transition={{
-            duration: 2,
-            repeat: Infinity,
-            ease: "linear",
-          }}
-        />
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5 }}
-          className="mt-4 text-white/80"
-        >
-          Loading your adventure...
-        </motion.div>
-      </div>
-    </motion.div>
+    <div className="flex justify-center items-center min-h-screen">
+      <div className="loader"></div>
+    </div>
   );
   
   if (!place) return (
