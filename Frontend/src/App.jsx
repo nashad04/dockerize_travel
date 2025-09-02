@@ -5,14 +5,14 @@ import Home from "./pages/Home";
 import NoPage from "./pages/NoPage";
 import PlacesRoute from "./pages/PlacesRoute";
 import About from "./pages/About";
-import BlogsDetails from "./pages/BlogsDetails";
+// import BlogsDetails from "./pages/BlogsDetails";
 import AOS from "aos";
 import Service from "./components/Servic/Service";
 import "aos/dist/aos.css";
 import Blog from "./pages/Blog";
 import PlaceView from "./components/Servic/PlaceView";
 import FormComponent from "./components/Servic/Form";
-import Gellery from "./components/Gellery/gellery";
+import Gallery from "./components/Gellery/gellery";
 
 const App = () => {
   const [showMenu, setShowMenu] = React.useState(false); // Move menu state to App
@@ -27,7 +27,7 @@ const App = () => {
   }, []);
   return (
     <>
-      <Router>
+      <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Routes>
           <Route path="/" element={<Layout showMenu={showMenu} setShowMenu={setShowMenu} />}> {/* Pass menu state to Layout */}
             <Route index element={<Home showMenu={showMenu} setShowMenu={setShowMenu} />} />
@@ -37,7 +37,7 @@ const App = () => {
             <Route path="about" element={<About />} />
             <Route path="*" element={<NoPage />} />
             <Route path="Service" element={<Service />} />
-            <Route path="Gellery" element={<Gellery />} />
+            <Route path="Gallery" element={<Gallery />} />
             <Route path="Blog" element={<Blog />} />
             <Route path="PlaceView/:id" element={<PlaceView />} /> {/* Add this route */}
             <Route path="/Forms/:id" element={<FormComponent />} />

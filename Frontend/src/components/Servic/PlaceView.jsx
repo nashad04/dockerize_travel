@@ -3,37 +3,15 @@ import { useNavigate, useParams } from "react-router-dom";
 import PropTypes from 'prop-types';
 import { motion, useSpring, useMotionValue } from "framer-motion";
 import {BackendUrl} from "../../BackendUrl";
-import "../../App.css";
+import "../../App.css"; // <-- Add this line at the top with other imports
 
-// Cloudinary cloud name must match backend settings
-const CLOUDINARY_CLOUD_NAME = "djbf0hou3";
 
 // Helper: get image URL for preview
 const getImageUrl = (img) => {
   if (!img) return "/placeholder.svg";
-
-  // Absolute/Cloudinary URL
-  if (typeof img === "string" && (img.startsWith("http://") || img.startsWith("https://"))) {
+  if (typeof img === "string" && (img.startsWith("http://") || img.startsWith("https://")))
     return img;
-  }
-
-  // Object shapes from API or local state
-  if (typeof img === "object" && img !== null) {
-    if (img instanceof File) return URL.createObjectURL(img);
-    if (typeof img.url === "string") return getImageUrl(img.url);
-    if (typeof img.image === "string") return getImageUrl(img.image);
-    if (img.file instanceof File) return URL.createObjectURL(img.file);
-  }
-
-  // Relative path: prefer Django media, else assume Cloudinary path/public_id
-  if (typeof img === "string") {
-    const cleanPath = img.startsWith('/') ? img.substring(1) : img;
-    if (cleanPath.startsWith("media/") || cleanPath.startsWith("static/")) {
-      return `${BackendUrl}/${cleanPath}`;
-    }
-    return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/${cleanPath}`;
-  }
-
+  if (typeof img === "string") return `${BackendUrl}${img}`;
   return "/placeholder.svg";
 };
 
@@ -184,7 +162,6 @@ const PlaceView = () => {
         return res.json();
       })
       .then((data) => {
-        console.log("Place API payload:", data);
         // Map backend fields to frontend model
         const mapped = {
           id: data.id,
@@ -211,11 +188,14 @@ const PlaceView = () => {
       });
   }, [id]);
 
-  if (loading) return (
-    <div className="flex justify-center items-center min-h-screen">
-      <div className="loader"></div>
-    </div>
-  );
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen">
+        <div className="loader" />
+        <div className="mt-4 text-lg text-gray-300">Loading...</div>
+      </div>
+    );
+  }
   
   if (!place) return (
     <motion.div 

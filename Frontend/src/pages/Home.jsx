@@ -3,8 +3,6 @@ import PropTypes from 'prop-types';
 import Hero from "../components/Hero/Hero";
 import Slider from "../components/Servicess/Slider";
 import OurService from "../components/OurService/OurService";
-import { BackendUrl } from "../BackendUrl";
-
 // import Testimonial from "../components/Testimonial/Testimonial";
 import Banner from "../components/Banner/Banner";
 import BannerPic from "../components/BannerPic/BannerPic";
@@ -21,15 +19,19 @@ import Video5 from "../assets/homepage/5.mp4";
 
 import "../App.css"; // <-- Import loader CSS
 
+
 // Add GSAP imports
 // import gsap from "gsap";
 // import { ScrollTrigger } from "gsap/ScrollTrigger";
-// import { SplitText } from "gsap/SplitText";
+// import { SplitText } from "gsap/SplitText;
 
 // // Register GSAP plugins
 // gsap.registerPlugin(ScrollTrigger, SplitText);
 
 const Home = ({ showMenu, setShowMenu }) => {
+  const handleOrderPopup = () => {
+    console.log("handleOrderPopup called");
+  };
   // Listen for menu close on route change (for mobile nav)
   React.useEffect(() => {
     if (showMenu) {
@@ -39,18 +41,18 @@ const Home = ({ showMenu, setShowMenu }) => {
     }
   }, [showMenu, setShowMenu]);
 
+  // Add loading state for initial page load
   const [loading, setLoading] = useState(true);
-
   useEffect(() => {
-    // Simulate loading for demonstration, or replace with real data loading
-    const timer = setTimeout(() => setLoading(false), 1000);
+    const timer = setTimeout(() => setLoading(false), 1500); // 1.5s loader
     return () => clearTimeout(timer);
   }, []);
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
-        <div className="loader"></div>
+      <div className="flex flex-col items-center justify-center min-h-screen">
+        <div className="loader" />
+        <div className="mt-4 text-lg text-gray-300">Loading...</div>
       </div>
     );
   }
@@ -71,7 +73,7 @@ const Home = ({ showMenu, setShowMenu }) => {
       {/* Main content section */}
       <div className="relative z-10">
         <Slider />
-        <OurService />
+        <OurService onOrderClick={handleOrderPopup} />
         <BannerPic img={BannerImg} />
         <Banner />
       </div>
@@ -165,6 +167,7 @@ const VideoSlider = () => {
     if (index === currentIndex || isTransitioning) return;
     handleSlideChange(index);
   };
+
 
   return (
     <div className="absolute top-0 left-0 w-full h-full overflow-hidden z-0">

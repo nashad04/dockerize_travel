@@ -15,14 +15,14 @@ const Sidebar = () => {
     setActiveLink(index);
   };
   const SIDEBAR_LINKS = [
-    { id: 1, path: "/", name: "Dashboard", icon: FaHome },
+    // { id: 1, path: "/", name: "Dashboard", icon: FaHome },
     { id: 2, path: "/addplace", name: "AddPlace", icon: CiUser },
     { id: 3, path: "/orders", name: "Orders", icon: LuMessageSquare },
-    { id: 4, path: "/userAccess", name: "UserAccess", icon: LuUser },
+    { id: 4, path: "/useraccess", name: "UserAccess", icon: LuUser },
     { id: 5, path: "/gellery", name: "Gellery", icon: LuBox },
-    { id: 6, path: "/Posts", name: "Posts", icon: LuCalendar },
-    { id: 7, path: "/Settings", name: "Setting", icon: LuCalendar },
-    { id: 8, path: "/Front", name: "Front", icon: LuCalendar },
+    { id: 6, path: "/posts", name: "Posts", icon: LuCalendar },
+    { id: 7, path: "/settings", name: "Setting", icon: LuCalendar },
+    { id: 8, path: "/front", name: "Front", icon: LuCalendar },
   ];
   return (
     <div className="w-16 md:w-56 fixed left-0 top-0 z-10 h-screen border-r pt-8 px-4 bg-white overflow-y-auto">

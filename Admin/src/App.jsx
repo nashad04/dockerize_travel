@@ -10,7 +10,7 @@ import { useState, useEffect } from "react";
 import Gellery from "./pages/Gellery";
 import Posts from "./pages/Posts";
 import Settings from "./pages/Setting";
-import Front from "./pages/Front";
+import Front from "./pages/Front.jsx";
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(() => sessionStorage.getItem("login") === "true");
 
@@ -60,13 +60,13 @@ function App() {
           }
         >
           <Route index element={<Home />} />
-          <Route path="AddPlace" element={<AddPlace />} />
-          <Route path="Orders" element={<Orders />} />
-          <Route path="UserAccess" element={<UserAccess />} />
-          <Route path="Gellery" element={<Gellery />} />
-          <Route path="Posts" element={<Posts />} />
-          <Route path="Settings" element={<Settings/>}/>
-          <Route path="Front" element={<Front/>}/>
+          <Route path="addplace" element={<AddPlace />} />
+          <Route path="orders" element={<Orders />} />
+          <Route path="useraccess" element={<UserAccess />} />
+          <Route path="gellery" element={<Gellery />} />
+          <Route path="posts" element={<Posts />} />
+          <Route path="settings" element={<Settings/>}/>
+          <Route path="front" element={<Front/>}/>
         </Route>
 
         {/* Catch-all route */}

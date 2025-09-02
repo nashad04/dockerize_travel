@@ -23,9 +23,10 @@ const Banner = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
               {/* Image section */}
               <div data-aos="flip-up">
+                
                 <img
                   src={TravelImg}
-                  alt="biryani img"
+                  alt="World map"
                   className="max-w-[450px] h-[350px] w-full mx-auto drop-shadow-[5px_5px_12px_rgba(0,0,0,0.7)] object-cover"
                 />
               </div>
@@ -76,7 +77,7 @@ const Banner = () => {
                   Explore all corners of The world with us
                 </h1>
                 <p className="text-sm text-gray-500 tracking-wide leading-8">
-                  Lorem ipsumdei, dolor sit amet consectetur adipisicing elit.
+                  Lorem ipsum, dolor sit amet consectetur adipisicing elit.
                   Eaque reiciendis inventore iste ratione ex alias quis magni at
                   optio ratione ex alias quis magni at optio
                   <br />
@@ -108,7 +109,7 @@ const Banner = () => {
               <div data-aos="flip-up" className="order-1 sm:order-2">
                 <img
                   src={TravelImg1}
-                  alt="biryani img"
+                  alt="Camera"
                   className="max-w-[450px] h-[350px] w-full mx-auto drop-shadow-[5px_5px_12px_rgba(0,0,0,0.7)] object-cover"
                 />
               </div>

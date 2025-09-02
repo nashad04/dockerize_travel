@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Eye, Trash2, Edit, Plus, X } from "lucide-react";
 import axios from "axios";
-import { BackendUrl } from "../Backendurl";
+import { BackendUrl } from "../BackendUrl";
 
 // Reusable UI Components
 const Button = ({
@@ -287,9 +287,7 @@ function AddModal({
       <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6">
         <h2 className="text-xl font-bold mb-4">Add New Place</h2>
         {/* Do NOT wrap the modal content in a <form> tag, just use divs */}
-        {/* ...existing code for Add form fields, use newPlace state and handlers... */}
         <PlaceFormSection title="Basic Information">
-          {/* ...existing code... */}
           <div>
             <Label htmlFor="title">Place Name</Label>
             <Input
@@ -314,7 +312,10 @@ function AddModal({
               name="place_type"
               value={newPlace.place_type}
               onValueChange={(value) =>
-                setNewPlace((prev) => ({ ...prev, place_type: value }))
+                setNewPlace((prev) => ({
+                  ...prev,
+                  place_type: typeof value === "string" ? value : "",
+                }))
               }
             >
               <SelectItem value="">Select Category</SelectItem>
@@ -323,8 +324,8 @@ function AddModal({
               <SelectItem value="seven_days">7 Days Package</SelectItem>
               <SelectItem value="eight_days">8 Days Package</SelectItem>
               <SelectItem value="ten_days">10 Days Package</SelectItem>
-              <SelectItem value="fourteen_days">14 Days Pakage</SelectItem>
-              <SelectItem value="eighteen_dyas">18 Days Pakage</SelectItem>
+              <SelectItem value="fourteen_days">14 Days Package</SelectItem>
+              <SelectItem value="eighteen_days">18 Days Package</SelectItem>
             </Select>
           </div>
           <div>
@@ -539,7 +540,12 @@ function EditModal({
               name="place_type"
               value={selectedPlace.place_type}
               onValueChange={(value) =>
-                handleEditInputChange({ target: { name: "place_type", value } })
+                handleEditInputChange({
+                  target: {
+                    name: "place_type",
+                    value: typeof value === "string" ? value : "",
+                  },
+                })
               }
             >
               <SelectItem value="">Select Category</SelectItem>
@@ -548,8 +554,8 @@ function EditModal({
               <SelectItem value="seven_days">7 Days Package</SelectItem>
               <SelectItem value="eight_days">8 Days Package</SelectItem>
               <SelectItem value="ten_days">10 Days Package</SelectItem>
-              <SelectItem value="fourteen_days">14 Days Pakage</SelectItem>
-              <SelectItem value="eighteen_dyas">18 Days Pakage</SelectItem>
+              <SelectItem value="fourteen_days">14 Days Package</SelectItem>
+              <SelectItem value="eighteen_days">18 Days Package</SelectItem>
             </Select>
           </div>
           <div>
@@ -824,8 +830,6 @@ const ItineraryManager = ({
   </div>
 );
 
-// itinerative end
-
 // Main Component
 function AddPlace() {
   // --- State ---
@@ -866,7 +870,15 @@ function AddPlace() {
     try {
       setLoading(true);
       const res = await axios.get(`${BackendUrl}/api/places/`);
-      setPlaces(res.data);
+      console.log("Fetched places:", res.data); // Debug API response
+      setPlaces(
+        res.data.map((place) => ({
+          ...place,
+          place_type: Array.isArray(place.place_type)
+            ? place.place_type[0] || ""
+            : place.place_type,
+        }))
+      );
     } catch (err) {
       setError(err.message);
     } finally {
@@ -902,7 +914,14 @@ function AddPlace() {
         newPlace.price === "" ? "" : Number(newPlace.price)
       );
       formData.append("about_place", newPlace.about_place);
-      formData.append("place_type", newPlace.place_type);
+      // Ensure place_type is a string
+      console.log("Adding place_type:", newPlace.place_type); // Debug place_type
+      formData.append(
+        "place_type",
+        Array.isArray(newPlace.place_type)
+          ? newPlace.place_type[0] || ""
+          : newPlace.place_type
+      );
       formData.append("tour_highlights", JSON.stringify(newPlace.highlights));
       formData.append("include", JSON.stringify(newPlace.includeText));
       formData.append("exclude", JSON.stringify(newPlace.excludeText));
@@ -942,6 +961,11 @@ function AddPlace() {
         });
       });
 
+      // Debug FormData contents
+      for (let [key, value] of formData.entries()) {
+        console.log(`FormData: ${key}=${value}`);
+      }
+
       await axios.post(`${BackendUrl}/api/places/create/`, formData, {
         headers: {
           "Content-Type": "multipart/form-data",
@@ -956,9 +980,9 @@ function AddPlace() {
         price: "",
         about_place: "",
         place_type: "",
-        main_image: null,
         price_title: "",
         package_title: "",
+        main_image: null,
         sub_images: [],
         highlights: [],
         includeText: [],
@@ -1006,22 +1030,15 @@ function AddPlace() {
       formData.append("subtitle", selectedPlace.subtitle);
       formData.append("price", selectedPlace.price);
       formData.append("about_place", selectedPlace.about_place);
-      formData.append("place_type", selectedPlace.place_type);
+      // Ensure place_type is a string
+      console.log("Editing place_type:", selectedPlace.place_type); // Debug place_type
+      formData.append(
+        "place_type",
+        Array.isArray(selectedPlace.place_type)
+          ? selectedPlace.place_type[0] || ""
+          : selectedPlace.place_type
+      );
       formData.append("price_title", selectedPlace.price_title);
-      // Newly added fields to persist Highlights/Include/Exclude and package title
-      formData.append(
-        "tour_highlights",
-        JSON.stringify(selectedPlace.highlights || [])
-      );
-      formData.append(
-        "include",
-        JSON.stringify(selectedPlace.includeText || [])
-      );
-      formData.append(
-        "exclude",
-        JSON.stringify(selectedPlace.excludeText || [])
-      );
-      formData.append("package_title", selectedPlace.package_title || "");
 
       // Handle main image
       if (selectedPlace.main_image && selectedPlace.main_image.file) {
@@ -1058,6 +1075,11 @@ function AddPlace() {
           }
         });
       });
+
+      // Debug FormData contents
+      for (let [key, value] of formData.entries()) {
+        console.log(`FormData: ${key}=${value}`);
+      }
 
       await axios.put(
         `${BackendUrl}/api/places/${selectedPlace.id}/update/`,
@@ -1494,7 +1516,6 @@ function AddPlace() {
           <PlaceFormSection title="Features">
             <div>
               <Label>Highlights</Label>
-              {/* Show highlights as a comma-separated string if all are empty */}
               {Array.isArray(selectedPlace.highlights) &&
               selectedPlace.highlights.length > 0 &&
               selectedPlace.highlights.some((h) => h && h.trim()) ? (
@@ -1507,8 +1528,7 @@ function AddPlace() {
                     ) : null
                   )}
                 </div>
-              ) : // Show the raw value if it's a string (backend bug fallback)
-              typeof selectedPlace.highlights === "string" &&
+              ) : typeof selectedPlace.highlights === "string" &&
                 selectedPlace.highlights.trim() !== "" ? (
                 <div className="space-y-2 mt-1">
                   <div className="border rounded-md p-2">
@@ -1702,7 +1722,6 @@ function AddPlace() {
           <thead className="bg-gray-100">
             <tr>
               <th className="px-4 py-2 text-left">Company</th>
-              {/* <th className="px-4 py-2 text-left">City</th> */}
               <th className="px-4 py-2 text-left">Type</th>
               <th className="px-4 py-2 text-left">Price</th>
               <th className="px-4 py-2 text-center">Actions</th>
@@ -1712,7 +1731,6 @@ function AddPlace() {
             {filteredPlaces.map((place) => (
               <tr key={place.id} className="border-b hover:bg-gray-50">
                 <td className="px-4 py-2">{place.title}</td>
-                {/* <td className="px-4 py-2">{place.subtitle}</td> */}
                 <td className="px-4 py-2">{place.place_type}</td>
                 <td className="px-4 py-2">{place.price}</td>
                 <td className="px-4 py-2 flex justify-center space-x-2">
@@ -1825,22 +1843,3 @@ function AddPlace() {
 }
 
 export default AddPlace;
-
-// **How to fix:**
-// 1. In your Django model for the Place or sub_images, the file/image field has a max_length (default is 100).
-// 2. The filename you are uploading is too long for this field.
-// 3. Solution: In your Django model, set max_length=255 (or higher) for the ImageField/FileField for sub_images and main_image.
-
-// Example Django model fix:
-//
-// class Place(models.Model):
-//     # ...existing fields...
-//     main_image = models.ImageField(upload_to='places/main_images/', max_length=255, blank=True, null=True)
-//     sub_images = models.ImageField(upload_to='places/sub_images/', max_length=255, blank=True, null=True)
-//     # or if using a related model for sub_images, set max_length=255 there too.
-//
-// After changing the model, run:
-//   python manage.py makemigrations
-//   python manage.py migrate
-
-// This will resolve the 400/500 error when uploading images with long filenames.

@@ -9,116 +9,10 @@ import json
 from django.core.mail import send_mail
 from django.conf import settings
 import logging
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from rest_framework import status
-import cloudinary.uploader
-# import requests
-
-
-
-
-
-# # Telegram setup
-# TELEGRAM_BOT_TOKEN = "8402748042:AAH29VtyxQoCo4fL-WPxkJMiGcwjJAO5wPc"
-# ADMIN_CHAT_ID = 1592545533  # Your numeric user ID
-
-
-# def send_telegram_message(text: str):
-#     """
-#     Sends a message to the admin via Telegram bot.
-#     Prints the response for debugging.
-#     """
-#     url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
-#     payload = {
-#         "chat_id": ADMIN_CHAT_ID,
-#         "text": text,
-#         "parse_mode": "HTML"
-#     }
-#     try:
-#         response = requests.post(url, data=payload, timeout=10)
-#         response.raise_for_status()
-#         result = response.json()
-#         print("✅ Telegram response:", result)  # Debug info
-#         if not result.get("ok"):
-#             print("❌ Telegram failed:", result)
-#     except requests.exceptions.RequestException as e:
-#         print("❌ Telegram API error:", e)
-
-
-# @api_view(["POST"])
-# def confirm_booking(request):
-#     """
-#     Create a new booking and send Telegram notification to admin.
-#     """
-#     serializer = Booking_TelegramSerializer(data=request.data)
-#     if serializer.is_valid():
-#         booking = serializer.save()  # Save booking in DB
-
-#         # Prepare Telegram message
-#         message = (
-#             f"📢 <b>New Booking Confirmed!</b>\n\n"
-#             f"👤 Name: {booking.name}\n"
-#             f"📧 Email: {booking.email}\n"
-#             f"📞 Phone: {booking.phone}\n"
-#             f"📝 Details: {booking.details}"
-#         )
-
-#         # Send Telegram message
-#         send_telegram_message(message)
-
-#         return Response(
-#             {"message": "Booking confirmed, admin notified ✅"},
-#             status=status.HTTP_201_CREATED
-#         )
-
-#     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-
-# @api_view(["GET"])
-# def list_bookings(request):
-#     """
-#     List all bookings, newest first.
-#     """
-#     bookings = Booking_Telegram.objects.all().order_by("-created_at")
-#     serializer = Booking_TelegramSerializer(bookings, many=True)
-#     return Response(serializer.data)
-
-
-# #telegram setup end
 
 
 # Set up logging
 logger = logging.getLogger(__name__)
-
-def delete_cloudinary_file(cloudinary_field):
-    """Helper function to delete a file from Cloudinary"""
-    if cloudinary_field:
-        try:
-            # Extract the public_id from the Cloudinary URL
-            if hasattr(cloudinary_field, 'public_id'):
-                public_id = cloudinary_field.public_id
-            else:
-                # If it's a string URL, try to extract public_id
-                url = str(cloudinary_field)
-                if 'cloudinary.com' in url:
-                    # Extract public_id from URL like: https://res.cloudinary.com/djbf0hou3/image/upload/v1234567890/folder/filename.jpg
-                    parts = url.split('/')
-                    if len(parts) >= 8:
-                        public_id = '/'.join(parts[6:-1]) + '/' + parts[-1].split('.')[0]
-                    else:
-                        return False
-                else:
-                    return False
-            
-            # Delete the file from Cloudinary
-            result = cloudinary.uploader.destroy(public_id)
-            logger.info(f"Cloudinary delete result: {result}")
-            return result.get('result') == 'ok'
-        except Exception as e:
-            logger.error(f"Error deleting Cloudinary file: {str(e)}")
-            return False
-    return False
 
 @api_view(['GET'])
 def get_places(request):
@@ -167,30 +61,26 @@ def create_places(request):
 def place_delete(request, pk):
     try:
         place = Place.objects.get(pk=pk)
-        
-        # Delete main image from Cloudinary
-        if place.main_image:
-            delete_cloudinary_file(place.main_image)
-        
-        # Delete all itinerary photos from Cloudinary
+        # Delete all itinerary photos from storage
         for day in place.itinerary_days.all():
             for photo in day.photos.all():
-                if photo.image:
-                    delete_cloudinary_file(photo.image)
+                if photo.image and photo.image.path and os.path.isfile(photo.image.path):
+                    os.remove(photo.image.path)
                 photo.delete()
-        
-        # Delete sub images from Cloudinary
+            day.delete()
+        # Delete main image if exists
+        if place.main_image and place.main_image.path and os.path.isfile(place.main_image.path):
+            os.remove(place.main_image.path)
+        # Delete sub images
         for sub_image in place.sub_images.all():
-            if sub_image.image:
-                delete_cloudinary_file(sub_image.image)
+            if sub_image.image and sub_image.image.path and os.path.isfile(sub_image.image.path):
+                os.remove(sub_image.image.path)
             sub_image.delete()
-        
         place.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
     except Place.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
     except Exception as e:
-        logger.error(f"Error deleting place {pk}: {str(e)}")
         return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 @api_view(['PUT'])
@@ -205,32 +95,34 @@ def place_update(request, pk):
         # Handle main image
         main_image = request.FILES.get('main_image')
         if main_image:
-            place.update_main_image(main_image)
+            if place.main_image and place.main_image.path and os.path.isfile(place.main_image.path):
+                os.remove(place.main_image.path)
+            place.main_image = main_image
         elif data.get('main_image_clear') == 'true':
-            if place.main_image:
-                delete_cloudinary_file(place.main_image)
+            if place.main_image and place.main_image.path and os.path.isfile(place.main_image.path):
+                os.remove(place.main_image.path)
             place.main_image = None
         # Handle sub images
         sub_images = request.FILES.getlist('sub_images')
         if sub_images:
-            place.update_sub_images(sub_images)
+            for img in place.sub_images.all():
+                img.delete()
+            for img in sub_images:
+                PlaceImage.objects.create(place=place, image=img)
         elif data.get('sub_images_clear') == 'true':
             for img in place.sub_images.all():
-                if img.image:
-                    delete_cloudinary_file(img.image)
                 img.delete()
-        # Delete existing itinerary data and photos (Cloudinary handles file deletion automatically)
-        for day in place.itinerary_days.all():
-            for photo in day.photos.all():
-                # Delete old photo from Cloudinary
-                if photo.image:
-                    delete_cloudinary_file(photo.image)
-                photo.delete()
-            day.delete()
         # Handle itinerary data
         itinerary_data = data.get('itinerary', [])
         if isinstance(itinerary_data, str):
             itinerary_data = json.loads(itinerary_data)
+        # Delete existing itinerary data and photos
+        for day in place.itinerary_days.all():
+            for photo in day.photos.all():
+                if photo.image and photo.image.path and os.path.isfile(photo.image.path):
+                    os.remove(photo.image.path)
+                photo.delete()
+            day.delete()
         # Create new itinerary data
         for day_data in itinerary_data:
             day = ItineraryDay.objects.create(
@@ -251,15 +143,13 @@ def place_update(request, pk):
 def delete_itinerary_photo(request, photo_id):
     try:
         photo = ItineraryPhoto.objects.get(pk=photo_id)
-        # Delete file from Cloudinary first
-        if photo.image:
-            delete_cloudinary_file(photo.image)
+        if photo.image and photo.image.path and os.path.isfile(photo.image.path):
+            os.remove(photo.image.path)
         photo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
     except ItineraryPhoto.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
     except Exception as e:
-        logger.error(f"Error deleting itinerary photo {photo_id}: {str(e)}")
         return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 @api_view(['GET'])
@@ -312,34 +202,63 @@ def create_booking(request):
     serializer = BookingSerializer(data=data)
     if serializer.is_valid():
         booking = serializer.save()
-        # Send email to admin after booking is created
-        try:
-            admin_email = getattr(settings, 'ADMIN_EMAIL', None)
-            if admin_email:
-                subject = 'New Booking Received'
-                message = f"""
-                A new booking has been placed!
 
-                Name: {booking.user_name}
-                Email: {booking.email}
-                Phone: {booking.phone}
-                Place: {booking.place.title if booking.place else ''}
-                Arrival Date: {booking.arrival_date}
-                Adults: {booking.adults}
-                Children: {booking.children}
-                Children Ages: {booking.children_ages}
-                Special Requests: {booking.description}
-                Total Price: ${booking.price}
-                """
-                send_mail(
-                    subject,
-                    message,
-                    settings.DEFAULT_FROM_EMAIL,
-                    [admin_email],
-                    fail_silently=False,
-                )
+        # Send confirmation email to admin
+        admin_subject = f'New Booking Received for {booking.place.title}'
+        admin_message = f"""
+        A new booking has been made.
+
+        Details:
+        - User: {booking.user_name}
+        - Email: {booking.email}
+        - Phone: {booking.phone}
+        - Place: {booking.place.title}
+        - Arrival Date: {booking.arrival_date}
+        - Adults: {booking.adults}
+        - Children: {booking.children}
+        - Price: {booking.price}
+        """
+        try:
+            send_mail(
+                admin_subject,
+                admin_message,
+                settings.DEFAULT_FROM_EMAIL,
+                [settings.ADMIN_EMAIL],
+                fail_silently=False,
+            )
         except Exception as e:
-            logger.error(f"Failed to send admin booking email: {str(e)}")
+            logger.error(f"Failed to send admin notification email: {str(e)}")
+
+        # Send confirmation email to user
+        user_subject = 'Your Booking Confirmation'
+        user_message = f"""
+        Dear {booking.user_name},
+
+        Thank you for your booking!
+
+        Details:
+        - Place: {booking.place.title}
+        - Arrival Date: {booking.arrival_date}
+        - Adults: {booking.adults}
+        - Children: {booking.children}
+        - Price: {booking.price}
+
+        We will notify you once your booking is approved.
+
+        Best regards,
+        Your Travel Team
+        """
+        try:
+            send_mail(
+                user_subject,
+                user_message,
+                settings.DEFAULT_FROM_EMAIL,
+                [booking.email],
+                fail_silently=False,
+            )
+        except Exception as e:
+            logger.error(f"Failed to send user confirmation email: {str(e)}")
+
         return Response(serializer.data, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -369,14 +288,9 @@ def update_booking(request, pk):
                     data['children_ages'] = json.loads(data['children_ages'])
                 except Exception:
                     pass
-        old_status = booking.status  # Save current status before update
         serializer = BookingSerializer(booking, data=data, partial=True)
         if serializer.is_valid():
-            serializer.save()  # Save first to update status and other fields
-            booking.refresh_from_db()  # Get updated booking from DB
-            email_sent = False
-            # Only send email if status changed from not approved to approved
-            if old_status != "approved" and booking.status == "approved":
+            # Check if status is being updated to approved
                 subject = 'Your Booking Has Been Approved!'
                 message = f"""
                 Dear {booking.user_name},
@@ -407,19 +321,15 @@ def update_booking(request, pk):
                         fail_silently=False,
                     )
                     logger.info(f"Successfully sent email to {booking.email}")
-                    email_sent = True
                 except Exception as e:
                     logger.error(f"Failed to send email: {str(e)}")
+                    serializer.save()
                     return Response({
-                        **serializer.data,
                         'message': 'Booking approved but email sending failed',
-                        'error': str(e),
-                        'email_sent': False
+                        'error': str(e)
                     }, status=status.HTTP_200_OK)
-            return Response({
-                **serializer.data,
-                'email_sent': email_sent
-            })
+                serializer.save()
+                return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     except Booking.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
@@ -478,7 +388,9 @@ def update_item(request, pk):
     if serializer.is_valid():
         # Handle image update
         if 'image' in request.FILES:
-            item.update_image(request.FILES['image'])
+            # Delete old image if exists
+            if item.image and item.image.path and os.path.isfile(item.image.path):
+                os.remove(item.image.path)
         serializer.save()
         return Response(serializer.data)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -487,9 +399,9 @@ def update_item(request, pk):
 def delete_item(request, pk):
     try:
         item = Item.objects.get(pk=pk)
-        # Delete file from Cloudinary first
-        if item.image:
-            delete_cloudinary_file(item.image)
+        # Delete image file if exists
+        if item.image and item.image.path and os.path.isfile(item.image.path):
+            os.remove(item.image.path)
         item.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
     except Item.DoesNotExist:
@@ -537,9 +449,6 @@ def update_service(request, pk):
         return Response(status=status.HTTP_404_NOT_FOUND)
     serializer = ServiceSerializer(service, data=request.data, partial=True)
     if serializer.is_valid():
-        # Handle image update
-        if 'image' in request.FILES:
-            service.update_image(request.FILES['image'])
         serializer.save()
         return Response(serializer.data)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -575,9 +484,8 @@ def create_gallery_photo(request):
 def delete_gallery_photo(request, pk):
     try:
         photo = GalleryPhoto.objects.get(pk=pk)
-        # Delete file from Cloudinary first
-        if photo.image:
-            delete_cloudinary_file(photo.image)
+        if photo.image and photo.image.path and os.path.isfile(photo.image.path):
+            os.remove(photo.image.path)
         photo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
     except GalleryPhoto.DoesNotExist:
@@ -620,7 +528,9 @@ def update_post(request, pk):
     if serializer.is_valid():
         # Handle image update
         if 'post_image' in request.FILES:
-            post.update_image(request.FILES['post_image'])
+            # Delete old image if exists
+            if post.post_image and post.post_image.path and os.path.isfile(post.post_image.path):
+                os.remove(post.post_image.path)
         serializer.save()
         return Response(serializer.data)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
@@ -629,9 +539,9 @@ def update_post(request, pk):
 def delete_post(request, pk):
     try:
         post = Post.objects.get(pk=pk)
-        # Delete file from Cloudinary first
-        if post.post_image:
-            delete_cloudinary_file(post.post_image)
+        # Delete image file if exists
+        if post.post_image and post.post_image.path and os.path.isfile(post.post_image.path):
+            os.remove(post.post_image.path)
         post.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
     except Post.DoesNotExist:
@@ -642,26 +552,16 @@ def delete_post(request, pk):
 
 @api_view(['GET'])
 def list_contacts(request):
-    # Fetch the most recent contact entry
-    contact = Contact.objects.last()
-    if not contact:
-        # Return a 404 if no contact info has been saved yet
-        return Response({'error': 'No contact information found'}, status=status.HTTP_404_NOT_FOUND)
-    
-    # Serialize the single contact object
-    serializer = ContactSerializer(contact)
+    contacts = Contact.objects.all()
+    serializer = ContactSerializer(contacts, many=True)
     return Response(serializer.data)
 
 @api_view(['POST'])
 def create_contact(request):
-    # Find the first contact object, or create a new one if it doesn't exist
-    contact, created = Contact.objects.get_or_create(pk=1)
-    
-    # Update the contact object with the new data
-    serializer = ContactSerializer(contact, data=request.data, partial=True)
+    serializer = ContactSerializer(data=request.data)
     if serializer.is_valid():
         serializer.save()
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 @api_view(['GET'])
@@ -674,14 +574,14 @@ def get_contact(request, pk):
     serializer = ContactSerializer(contact)
     return Response(serializer.data)
 
-@api_view(['PUT', 'PATCH', 'POST'])
+@api_view(['PUT', 'POST'])
 def update_contact(request,pk):
     try:
         contact = Contact.objects.get(pk=pk)
     except Contact.DoesNotExist:
         return Response({'error':'Contact not found'},status=status.HTTP_404_NOT_FOUND)
     
-    serializer = ContactSerializer(contact,data=request.data, partial=(request.method == 'PATCH'))
+    serializer = ContactSerializer(contact,data=request.data, partial=(request.method == 'PATCH '))
     if serializer.is_valid():
         serializer.save()
         return Response(serializer.data)
@@ -700,30 +600,25 @@ def delete_contact(request,pk):
 
 @api_view(['GET'])
 def get_latest_social_links(request):
-    latest = Contact.objects.order_by('-id').first()
-    if latest:
+    contact = Contact.objects.last()
+    if contact:
         return Response({
-            "facebook_link": latest.facebook_link,
-            "whatsapp_link": latest.whatsapp_link,
-            "instagram_link": latest.instagram_link,
+            'facebook_link': contact.facebook_link,
+            'whatsapp_link': contact.whatsapp_link,
+            'instagram_link': contact.instagram_link,
         })
-    else:
-        return Response({
-            "facebook_link": "",
-            "whatsapp_link": "",
-            "instagram_link": "",
-        })
+    return Response({'error': 'No contact found'}, status=404)
 
 
-
-# Front CRUD views
-
+# List all Front records
 @api_view(['GET'])
 def list_front(request):
     front = Front.objects.all()
     serializer = FrontSerializer(front, many=True)
     return Response(serializer.data)
 
+
+# Create a new Front record
 @api_view(['POST'])
 def create_front(request):
     logger.info(f"Request method: {request.method}")
@@ -739,8 +634,10 @@ def create_front(request):
     logger.error(f"Serializer errors: {serializer.errors}")
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+
+# Retrieve a specific Front record
 @api_view(['GET'])
-def get_front(request,pk):
+def get_front(request, pk):
     try:
         front = Front.objects.get(pk=pk)
         serializer = FrontSerializer(front)
@@ -748,8 +645,10 @@ def get_front(request,pk):
     except Front.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
 
+
+# Update a Front record
 @api_view(['PUT', 'POST'])
-def update_front(request,pk):
+def update_front(request, pk):
     try:
         front = Front.objects.get(pk=pk)
     except Front.DoesNotExist:
@@ -762,11 +661,10 @@ def update_front(request,pk):
     serializer = FrontSerializer(front, data=request.data, partial=True)
     if serializer.is_valid():
         logger.info("Update Front - Serializer is valid")
-        
-        # Handle company_logo file replacement
+
+        # If a new file is uploaded, overwrite the old one
         if 'company_logo' in request.FILES:
-            logger.info("Update Front - Found company_logo in FILES")
-            front.update_logo(request.FILES['company_logo'])
+            front.company_logo = request.FILES['company_logo']
         serializer.save()
         return Response(serializer.data)
     else:
@@ -774,19 +672,16 @@ def update_front(request,pk):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+# Delete a Front record
 @api_view(['DELETE'])
-def delete_front(request,pk):
+def delete_front(request, pk):
     try:
         front = Front.objects.get(pk=pk)
-        # Delete file from Cloudinary first
         if front.company_logo:
-            delete_cloudinary_file(front.company_logo)
+            front.company_logo.delete(save=False)  # delete file from disk
         front.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
     except Front.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
     except Exception as e:
         return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-
-

@@ -10,17 +10,9 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 from pathlib import Path
-import os
-from dotenv import load_dotenv
-
-# Load environment variables
-load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
-import cloudinary
-import cloudinary.uploader
-import cloudinary.api
 
 
 # Quick-start development settings - unsuitable for production
@@ -30,11 +22,12 @@ import cloudinary.api
 SECRET_KEY = 'django-insecure-)*m7l1t+ix&law8e5#f-e!iv%jcc+-+do6!n4l*7bo=ps9z72+'
 
 # SECURITY WARNING: don't run with debug turned on in production!
- 
 DEBUG = True
-# ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'citytourslanka.com,admin.citytourslanka.com').split(',')
-# ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'citytourslanka.com,admin.citytourslanka.com,127.0.0.1,localhost').split(',')
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'citytourslanka.com,admin.citytourslanka.com,').split(',')
+
+ALLOWED_HOSTS = ['*'] 
+# ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'citytourslanka.com,admin.citytourslanka.com,').split(',')
+
+
 
 # Application definition
 
@@ -48,9 +41,6 @@ INSTALLED_APPS = [
     'placeApi',
     'rest_framework',
     'corsheaders',
-    'sslserver',
-    'cloudinary',
-    'cloudinary_storage',
 ]
 
 MIDDLEWARE = [
@@ -83,27 +73,9 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'travelFinalApi.wsgi.application'
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'postgres',
-        'USER': 'postgres',  
-        'PASSWORD': 'HY2TsOozWipIXMGMD0XL',
-        'HOST': 'travel-site.csj8qkgam2pb.us-east-1.rds.amazonaws.com',
-        'PORT': '5432',
-    }
-}
 
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.postgresql',
-#         'NAME': 'postgres',
-#         'USER': 'postgres',  
-#         'PASSWORD': 'HY2TsOozWipIXMGMD0XL',
-#         'HOST': 'travel-site.csj8qkgam2pb.us-east-1.rds.amazonaws.com',
-#         'PORT': '5432',
-#     }
-# }
+# Database
+# https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 # DATABASES = {
 #     'default': {
@@ -115,6 +87,17 @@ DATABASES = {
 #         'PORT': '5432',
 #     }
 # }
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'postgres',
+        'USER': 'postgres',  
+        'PASSWORD': 'HY2TsOozWipIXMGMD0XL',
+        'HOST': 'travel-site.csj8qkgam2pb.us-east-1.rds.amazonaws.com',
+        'PORT': '5432',
+    }
+}
 
 
 # Password validation
@@ -135,6 +118,10 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+
+# Internationalization
+# https://docs.djangoproject.com/en/5.2/topics/i18n/
+
 LANGUAGE_CODE = 'en-us'
 
 TIME_ZONE = 'UTC'
@@ -143,35 +130,34 @@ USE_I18N = True
 
 USE_TZ = True
 
+
+# Static files (CSS, JavaScript, Images)
+# https://docs.djangoproject.com/en/5.2/howto/static-files/
+
 STATIC_URL = 'static/'
-STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
-
-# Cloudinary Storage Configuration
-CLOUDINARY_STORAGE = {
-    'CLOUD_NAME': 'djbf0hou3',
-    'API_KEY': '846826115921222',
-    'API_SECRET': 'w2MtN2Sz6Hrh9uv9UNrsbKcyVzk',
-}
-
-# Use Cloudinary for media files
-DEFAULT_FILE_STORAGE = 'cloudinary_storage.storage.MediaCloudinaryStorage'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
+
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-CORS_ALLOW_ALL_ORIGINS = False
+
+# CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOWED_ORIGINS = [
-    "https://admin.citytourslanka.com",
-    "https://citytourslanka.com",
+    # "https://admin.citytourslanka.com",
+    # "https://citytourslanka.com",
     "http://localhost:5173",
-    "http://localhost:5174",
     "http://127.0.0.1:5173",
-    "http://127.0.0.1:5174",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
 ]
+
+
+CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
+
 CORS_ALLOW_METHODS = [
     "DELETE",
     "GET",
@@ -180,6 +166,7 @@ CORS_ALLOW_METHODS = [
     "POST",
     "PUT",
 ]
+
 CORS_ALLOW_HEADERS = [
     "accept",
     "accept-encoding",
@@ -191,19 +178,20 @@ CORS_ALLOW_HEADERS = [
     "x-csrftoken",
     "x-requested-with",
 ]
-DATA_UPLOAD_MAX_MEMORY_SIZE = 100 * 1024 * 1024  # 100 MB
-FILE_UPLOAD_MAX_MEMORY_SIZE = 100 * 1024 * 1024  # 100 MB
 
+DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600   # 100 MB
+FILE_UPLOAD_MAX_MEMORY_SIZE = 104857600   # 100 MB
+
+# Email Configuration
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'm.mohamed.shinan@gmail.com'  # <-- Your Gmail address
-EMAIL_HOST_PASSWORD = 'ensvtyzpcyjdjnco'         # <-- Your Gmail App Password
-DEFAULT_FROM_EMAIL = EMAIL_HOST_USER
+EMAIL_HOST_USER = 'rtechsolution.online@gmail.com '  # Your Gmail address
+EMAIL_HOST_PASSWORD = 'sqwv lujj fzpt khhy'  # Your Gmail app password
+DEFAULT_FROM_EMAIL = 'nashad04mohammed@gmail.com'  # Your Gmail address
+EMAIL_USE_SSL = False
 
-# Remove or comment out EMAIL_USE_SSL unless you use port 465
-# EMAIL_USE_SSL = False
 
 SECURE_SSL_REDIRECT = not DEBUG
 SESSION_COOKIE_SECURE = True
@@ -215,17 +203,7 @@ SECURE_HSTS_SECONDS = 31536000  # 1 year
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 
-# Trust the 'X-Forwarded-Proto' header from Nginx
-# SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https') 
+# For development/testing, you can use the console backend
+# EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend' 
 
-APPEND_SLASH = False
-
-
-cloudinary.config(
-    cloud_name = 'djbf0hou3',
-    api_key = '846826115921222',
-    api_secret = 'w2MtN2Sz6Hrh9uv9UNrsbKcyVzk',
-)
-APPEND_SLASH = False
-
-ADMIN_EMAIL = 'nazadwork@gmail.com'  # <-- Set your admin email here
+ADMIN_EMAIL = 'nashad04mohammed@gmail.com'  # <-- Set your admin email here

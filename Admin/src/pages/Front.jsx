@@ -5,32 +5,33 @@ import { BackendUrl } from "../Backendurl";
 const Front = () => {
   const [logo, setLogo] = useState(null);
   const [error, setError] = useState("");
-  const fileInputRef = useRef(null); // Ref to manage file input
-  const updateFileInputRef = useRef(null); // Ref for update file input
+  const fileInputRef = useRef(null);
+  const updateFileInputRef = useRef(null);
 
-  // Cloudinary cloud name must match backend settings
-  const CLOUDINARY_CLOUD_NAME = "djbf0hou3";
-
-  // Normalize image URL from backend (Cloudinary or Django media)
+  // Build image URL for local backend (Django media/static)
   const getImageUrl = (img) => {
     if (!img) return "/placeholder.svg";
-    if (typeof img === "string" && (img.startsWith("http://") || img.startsWith("https://"))) {
-      return img;
-    }
-    if (typeof img === "object" && img !== null) {
-      if (img instanceof File) return URL.createObjectURL(img);
-      if (typeof img.url === "string") return getImageUrl(img.url);
-      if (typeof img.company_logo === "string") return getImageUrl(img.company_logo);
-    }
+
     if (typeof img === "string") {
       const cleanPath = img.startsWith("/") ? img.substring(1) : img;
+
       if (cleanPath.startsWith("media/") || cleanPath.startsWith("static/")) {
         return `${BackendUrl}/${cleanPath}`;
       }
-      const hasDeliveryPrefix = /^(image|video|raw)\//.test(cleanPath);
-      const cloudinaryPath = hasDeliveryPrefix ? cleanPath : `image/upload/${cleanPath}`;
-      return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/${cloudinaryPath}`;
+
+      if (img.startsWith("http://") || img.startsWith("https://")) {
+        return img;
+      }
     }
+
+    if (img instanceof File) {
+      return URL.createObjectURL(img);
+    }
+
+    if (typeof img === "object" && img !== null && img.url) {
+      return `${BackendUrl}/${img.url}`;
+    }
+
     return "/placeholder.svg";
   };
 
@@ -40,11 +41,14 @@ const Front = () => {
       try {
         const response = await axios.get(`${BackendUrl}/api/front/`);
         console.log("Fetch logo response:", response.data);
+
         const items = Array.isArray(response.data) ? response.data : [response.data];
         const withCompanyLogo = items.find((it) => it && it.company_logo);
+
         if (withCompanyLogo) {
           console.log("Logo image URL:", getImageUrl(withCompanyLogo.company_logo));
         }
+
         setLogo(withCompanyLogo || null);
       } catch (err) {
         console.error("Error fetching company logo:", err.response || err.message);
@@ -57,13 +61,11 @@ const Front = () => {
   // Upload company logo
   const handleLogoUpload = async (e) => {
     const file = e.target.files[0];
-    console.log("Upload file selected:", file); // Debug file selection
     if (!file) {
       setError("No file selected. Please choose an image.");
       return;
     }
 
-    // Validate file type and size (e.g., max 5MB)
     if (!file.type.startsWith("image/")) {
       setError("Please select an image file.");
       return;
@@ -75,11 +77,6 @@ const Front = () => {
 
     const formData = new FormData();
     formData.append("company_logo", file);
-
-    // Log FormData content
-    for (let [key, value] of formData.entries()) {
-      console.log(`FormData: ${key} =`, value);
-    }
 
     try {
       const response = await axios.post(
@@ -94,10 +91,7 @@ const Front = () => {
       console.log("Upload response:", response.data);
       setLogo(response.data);
       setError("");
-      // Reset file input
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
+      if (fileInputRef.current) fileInputRef.current.value = "";
     } catch (err) {
       console.error("Error uploading logo:", err.response || err.message);
       const errorMessage =
@@ -111,7 +105,6 @@ const Front = () => {
   // Update existing company logo
   const handleUpdateLogo = async (e) => {
     const file = e.target.files[0];
-    console.log("Update file selected:", file); // Debug file selection
     if (!file) {
       setError("No file selected. Please choose an image.");
       return;
@@ -121,7 +114,6 @@ const Front = () => {
       return;
     }
 
-    // Validate file type and size
     if (!file.type.startsWith("image/")) {
       setError("Please select an image file.");
       return;
@@ -133,11 +125,6 @@ const Front = () => {
 
     const formData = new FormData();
     formData.append("company_logo", file);
-
-    // Log FormData content
-    for (let [key, value] of formData.entries()) {
-      console.log(`FormData: ${key} =`, value);
-    }
 
     try {
       const response = await axios.put(
@@ -152,10 +139,7 @@ const Front = () => {
       console.log("Update response:", response.data);
       setLogo(response.data);
       setError("");
-      // Reset file input
-      if (updateFileInputRef.current) {
-        updateFileInputRef.current.value = "";
-      }
+      if (updateFileInputRef.current) updateFileInputRef.current.value = "";
     } catch (err) {
       console.error("Error updating logo:", err.response || err.message);
       const errorMessage =
@@ -197,7 +181,7 @@ const Front = () => {
             accept="image/*"
             className="hidden"
             onChange={handleLogoUpload}
-            ref={fileInputRef} // Attach ref
+            ref={fileInputRef}
           />
         </label>
       ) : (
@@ -215,7 +199,7 @@ const Front = () => {
                 accept="image/*"
                 className="hidden"
                 onChange={handleUpdateLogo}
-                ref={updateFileInputRef} // Attach ref
+                ref={updateFileInputRef}
               />
             </label>
             <button

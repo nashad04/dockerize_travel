@@ -57,10 +57,8 @@ class ContactSerializer(serializers.ModelSerializer):
     class Meta:
         model = Contact
         fields = '__all__'
-
-
+        
 class FrontSerializer(serializers.ModelSerializer):
     class Meta:
         model = Front
         fields = '__all__'
-

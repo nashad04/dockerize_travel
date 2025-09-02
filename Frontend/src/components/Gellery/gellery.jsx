@@ -1,40 +1,8 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { motion } from "framer-motion";
-import { useInView } from "react-intersection-observer";
 import {BackendUrl} from "../../BackendUrl";
-import "../../App.css"; // <-- Add this import for loader CSS
+import "../../App.css"; // <-- Add this line at the top with other imports
 
-// Cloudinary cloud name must match backend settings
-const CLOUDINARY_CLOUD_NAME = "djbf0hou3";
-
-// Normalize image URL from backend (Cloudinary or Django media)
-const getImageUrl = (img) => {
-    if (!img) return "/placeholder.svg";
-
-    // Absolute URL (Cloudinary or any CDN)
-    if (typeof img === "string" && (img.startsWith("http://") || img.startsWith("https://"))) {
-        return img;
-    }
-
-    // Object shapes
-    if (typeof img === "object" && img !== null) {
-        if (img instanceof File) return URL.createObjectURL(img);
-        if (typeof img.url === "string") return getImageUrl(img.url);
-        if (typeof img.image === "string") return getImageUrl(img.image);
-        if (img.file instanceof File) return URL.createObjectURL(img.file);
-    }
-
-    // Relative path
-    if (typeof img === "string") {
-        const cleanPath = img.startsWith('/') ? img.substring(1) : img;
-        if (cleanPath.startsWith("media/") || cleanPath.startsWith("static/")) {
-            return `${BackendUrl}/${cleanPath}`;
-        }
-        return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/${cleanPath}`;
-    }
-
-    return "/placeholder.svg";
-};
 
 
 const galleryImages = [
@@ -107,11 +75,11 @@ const ParticleBackground = () => {
 	);
 };
 
-const Gellery = () => {
+const Gallery = () => {
 	const [galleryPhotos, setGalleryPhotos] = useState([]);
+	const [loading, setLoading] = useState(true);
 	const [modalOpen, setModalOpen] = useState(false);
 	const [activeIndex, setActiveIndex] = useState(null);
-	const [loading, setLoading] = useState(true); // <-- Add loading state
 	const modalRef = useRef(null);
 
 	// Fetch gallery photos from backend
@@ -123,8 +91,9 @@ const Gellery = () => {
 				setGalleryPhotos(data);
 			} catch {
 				setGalleryPhotos([]);
+			} finally {
+				setLoading(false);
 			}
-			setLoading(false); // <-- Set loading to false after fetch
 		}
 		fetchGalleryPhotos();
 	}, []);
@@ -142,10 +111,7 @@ const Gellery = () => {
 		// eslint-disable-next-line
 	}, [modalOpen, activeIndex]);
 
-	const openModal = (idx) => {
-		setActiveIndex(idx);
-		setModalOpen(true);
-	};
+	// Removed unused openModal function
 
 	const closeModal = () => {
 		setModalOpen(false);
@@ -171,8 +137,10 @@ const Gellery = () => {
 
 	if (loading) {
 		return (
-			<div className="flex justify-center items-center min-h-screen">
-				<div className="loader"></div>
+			<div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-black via-black to-blue-900">
+				<ParticleBackground />
+				<div className="loader" />
+				<div className="mt-4 text-lg text-gray-300">Loading Gallery...</div>
 			</div>
 		);
 	}
@@ -190,7 +158,7 @@ const Gellery = () => {
 						style={{ marginTop: "80px" }}
 					>
 						<span className="block w-full px-10 py-6 rounded-2xl text-white lg:inline">
-							Here's to the crazy ones
+							Here&#39;s to the crazy ones
 						</span>
 					</h1>
 				</div>
@@ -211,7 +179,7 @@ const Gellery = () => {
 													setActiveIndex(idx);
 													setModalOpen(true);
 												}}
-												src={getImageUrl(img.image)}
+												src={`${BackendUrl}${img.image}`}
 												alt={`gallery photo ${img.id}`}
 												className="object-cover select-none w-full h-auto bg-gray-200 rounded cursor-zoom-in aspect-[5/6] lg:aspect-[2/3] xl:aspect-[3/4] transition-transform duration-300 hover:scale-105 hover:shadow-2xl"
 												style={{ userSelect: "none" }}
@@ -275,7 +243,7 @@ const Gellery = () => {
 									{/* Image */}
 									{galleryPhotos[activeIndex] && (
 										<img
-											src={getImageUrl(galleryPhotos[activeIndex].image)}
+											src={`${BackendUrl}${galleryPhotos[activeIndex].image}`}
 											alt={`gallery photo ${galleryPhotos[activeIndex].id}`}
 											className="object-contain object-center w-full h-full select-none cursor-zoom-out"
 											style={{ userSelect: "none" }}
@@ -312,4 +280,4 @@ const Gellery = () => {
 	);
 };
 
-export default Gellery;
+export default Gallery;

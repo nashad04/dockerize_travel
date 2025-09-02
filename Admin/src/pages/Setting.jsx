@@ -1,7 +1,5 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
-import { BackendUrl } from "../BackendUrl";
-
 
 const ContactForm = () => {
   const [formData, setFormData] = useState({
@@ -17,23 +15,21 @@ const ContactForm = () => {
   // Fetch the latest contact on mount
   useEffect(() => {
     axios
-      .get(`${BackendUrl}/api/contact/`)
+      .get("http://127.0.0.1:8000/api/contact/")
       .then((res) => {
-        if (res.data && !Array.isArray(res.data)) {
+        if (Array.isArray(res.data) && res.data.length > 0) {
+          const last = res.data[res.data.length - 1];
           setFormData({
-            contact_number: res.data.contact_number || "",
-            instagram_link: res.data.instagram_link || "",
-            facebook_link: res.data.facebook_link || "",
-            whatsapp_link: res.data.whatsapp_link || "",
+            contact_number: last.contact_number || "",
+            instagram_link: last.instagram_link || "",
+            facebook_link: last.facebook_link || "",
+            whatsapp_link: last.whatsapp_link || "",
           });
-          setEditId(res.data.id);
+          setEditId(last.id);
         }
         setLoading(false);
       })
-      .catch((err) => {
-        setLoading(false);
-        console.error("Failed to fetch contact info", err);
-      });
+      .catch(() => setLoading(false));
   }, []);
 
   const handleChange = (e) => {
@@ -45,13 +41,13 @@ const ContactForm = () => {
     try {
       if (editId) {
         await axios.put(
-          `${BackendUrl}/api/contacts/${editId}/update/`,
+          `http://127.0.0.1:8000/api/contacts/${editId}/update`,
           formData
         );
         alert("Settings updated successfully");
       } else {
         const res = await axios.post(
-          `${BackendUrl}/api/contacts/create/`,
+          "http://127.0.0.1:8000/api/contacts/create",
           formData
         );
         alert("Settings created successfully");
@@ -77,6 +73,7 @@ const ContactForm = () => {
       <input
         type="text"
         name="contact_number"
+        placeholder="Contact Number"
         value={formData.contact_number}
         onChange={handleChange}
         className="w-full p-2 border rounded"

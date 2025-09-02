@@ -1,62 +1,41 @@
-"use client";
-import React, { useEffect, useState, useRef } from "react";
-import { Swiper, SwiperSlide } from "swiper/react";
-import "swiper/css";
-import "swiper/css/navigation";
-import "swiper/css/pagination";
-import { Navigation, Pagination } from "swiper/modules";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import { motion } from "framer-motion";
+import PropTypes from "prop-types";
 import { useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollSmoother } from "gsap/ScrollSmoother";
-import {BackendUrl} from "../../BackendUrl";
+import { BackendUrl } from "../../BackendUrl";
 import "../../App.css"; // <-- Add this line at the top with other imports
 
-// Register GSAP plugin
-gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
-
-// Cloudinary cloud name must match backend settings
-const CLOUDINARY_CLOUD_NAME = "djbf0hou3";
+// Register GSAP plugin only if window is defined (SSR safety)
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
+}
 
 // Helper: get image URL for preview (like AddPlace)
 const getImageUrl = (img) => {
   if (!img) return "/placeholder.svg";
-
-  // Absolute/Cloudinary URL
   if (typeof img === "string" && (img.startsWith("http://") || img.startsWith("https://"))) {
     return img;
   }
-
-  // Object shapes from API or local state
-  if (typeof img === "object" && img !== null) {
-    if (img instanceof File) return URL.createObjectURL(img);
-    if (typeof img.url === "string") return getImageUrl(img.url);
-    if (typeof img.image === "string") return getImageUrl(img.image);
-    if (img.file instanceof File) return URL.createObjectURL(img.file);
-  }
-
-  // Relative paths from backend
   if (typeof img === "string") {
     const cleanPath = img.startsWith('/') ? img.substring(1) : img;
-    // If path looks like a Django media file, serve from backend
-    if (cleanPath.startsWith("media/") || cleanPath.startsWith("static/")) {
-      return `${BackendUrl}/${cleanPath}`;
-    }
-    // Otherwise assume it's a Cloudinary public path
-    return `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/${cleanPath}`;
+    return `${BackendUrl}/${cleanPath}`;
   }
-
+  if (img instanceof File) {
+    return URL.createObjectURL(img);
+  }
   return "/placeholder.svg";
 };
-
 
 const PlaceCard = ({ place, onClick, buttonText = "Book Now" }) => {
   const cardRef = useRef(null);
 
   useEffect(() => {
-    if (cardRef.current) {
-      gsap.fromTo(
+    let anim;
+    if (typeof window !== "undefined" && cardRef.current) {
+      anim = gsap.fromTo(
         cardRef.current,
         { autoAlpha: 0, y: 80, scale: 0.96 },
         {
@@ -69,14 +48,15 @@ const PlaceCard = ({ place, onClick, buttonText = "Book Now" }) => {
             trigger: cardRef.current,
             start: "top 85%",
             end: "bottom 60%",
-            scrub: 0.5, // Smoothly animate as user scrolls
+            scrub: 0.5,
             toggleActions: "play none none reverse",
           },
         }
       );
     }
     return () => {
-      ScrollTrigger.getAll().forEach(trigger => trigger.kill());
+      // Kill the animation and its associated ScrollTrigger on unmount
+      anim?.kill();
     };
   }, []);
 
@@ -95,7 +75,6 @@ const PlaceCard = ({ place, onClick, buttonText = "Book Now" }) => {
       >
         <img
           src={getImageUrl(place.main_image)}
-          onError={(e) => { e.currentTarget.src = fallbackImg; }}
           alt={place.title}
           className="w-full h-60 object-cover transition-transform duration-300"
         />
@@ -136,6 +115,19 @@ const PlaceCard = ({ place, onClick, buttonText = "Book Now" }) => {
   );
 };
 
+PlaceCard.propTypes = {
+  place: PropTypes.shape({
+    id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+    main_image: PropTypes.string,
+    title: PropTypes.string,
+    package_title: PropTypes.string,
+    description: PropTypes.string,
+    price: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  }).isRequired,
+  onClick: PropTypes.func.isRequired,
+  buttonText: PropTypes.string,
+};
+
 const SectionHeader = ({ title }) => (
   <motion.h1
     initial={{ opacity: 0, x: -20 }}
@@ -148,8 +140,63 @@ const SectionHeader = ({ title }) => (
   </motion.h1>
 );
 
+SectionHeader.propTypes = {
+  title: PropTypes.string.isRequired,
+};
+
+const trendingLayout = [
+  { className: "lg:col-span-4 md:col-span-2 col-span-1 relative rounded-lg overflow-hidden h-[400px]", delay: 0.15 },
+  { className: "lg:col-span-4 md:col-span-2 col-span-1 relative rounded-lg overflow-hidden h-[400px]", delay: 0.30 },
+  { className: "lg:col-span-4 lg:row-span-2 md:col-span-2 col-span-1 relative rounded-lg overflow-hidden h-[800px]", delay: 0.45 },
+  { className: "lg:col-span-6 md:col-span-2 col-span-1 relative rounded-lg overflow-hidden h-[400px]", delay: 0.60 },
+  { className: "lg:col-span-2 md:col-span-2 col-span-1 relative rounded-lg overflow-hidden h-[400px]", delay: 0.75 },
+];
+
+const TrendingCard = ({ place, layout, navigate }) => (
+  <motion.div
+    className={layout.className}
+    initial={{ opacity: 0, y: 30 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    viewport={{ once: true, margin: "0px 0px -100px 0px" }}
+    transition={{
+      duration: 0.8,
+      ease: [0.16, 0.77, 0.47, 0.97],
+      delay: layout.delay,
+    }}
+    whileHover={{ scale: 1.05 }}
+  >
+    <img
+      src={getImageUrl(place.main_image)}
+      alt={place.title}
+      className="absolute inset-0 w-full h-full object-cover"
+    />
+    <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
+    <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
+      <h3 className="text-xl font-bold mb-2">{place.title}</h3>
+      {place.package_title && (
+        <p className="text-blue-300 mb-2">{place.package_title}</p>
+      )}
+    </div>
+    <button
+      onClick={() => navigate(`/PlaceView/${place.id}`, { state: { place } })}
+      className="absolute bottom-4 right-4 bg-blue-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg transition-colors"
+    >
+      Book Now
+    </button>
+  </motion.div>
+);
+
+TrendingCard.propTypes = {
+  place: PropTypes.object.isRequired,
+  layout: PropTypes.object.isRequired,
+  navigate: PropTypes.func.isRequired,
+};
+
 // Particle background component (from PlaceView.jsx)
 const ParticleBackground = () => {
+  // SSR safety for window
+  const width = typeof window !== "undefined" ? window.innerWidth : 1920;
+  const height = typeof window !== "undefined" ? window.innerHeight : 1080;
   return (
     <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
       {[...Array(20)].map((_, i) => (
@@ -157,12 +204,12 @@ const ParticleBackground = () => {
           key={i}
           className="absolute w-2 h-2 bg-white/20 rounded-full"
           initial={{
-            x: Math.random() * window.innerWidth,
-            y: Math.random() * window.innerHeight,
+            x: Math.random() * width,
+            y: Math.random() * height,
             scale: Math.random() * 2,
           }}
           animate={{
-            y: [null, Math.random() * window.innerHeight],
+            y: [null, Math.random() * height],
             opacity: [0, 0.5, 0],
           }}
           transition={{
@@ -185,7 +232,9 @@ export default function TravelService() {
 
   // Add scroll to top on mount
   useEffect(() => {
-    window.scrollTo(0, 0);
+    if (typeof window !== "undefined") {
+      window.scrollTo(0, 0);
+    }
   }, []);
 
   useEffect(() => {
@@ -196,23 +245,25 @@ export default function TravelService() {
         setPlaces(data);
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch((error) => {
+        console.error("Error fetching places:", error);
+        setLoading(false);
+      });
   }, []);
 
   // GSAP ScrollSmoother effect
   useEffect(() => {
-    if (mainRef.current && !smootherRef.current) {
+    if (typeof window !== "undefined" && mainRef.current && !smootherRef.current) {
       smootherRef.current = ScrollSmoother.create({
         wrapper: "#smooth-wrapper",
         content: "#smooth-content",
         smooth: 1.2,
         effects: true,
       });
-    }
-    // Always scroll to top on mount (page reload)
-    window.scrollTo(0, 0);
-    if (smootherRef.current) {
-      smootherRef.current.scrollTo(0, true);
+      window.scrollTo(0, 0);
+      if (smootherRef.current) {
+        smootherRef.current.scrollTo(0, true);
+      }
     }
     return () => {
       if (smootherRef.current) {
@@ -222,24 +273,30 @@ export default function TravelService() {
     };
   }, []);
 
-  const trendingPlaces = places.filter((p) => p.place_type === "trending");
-  const five_day = places.filter((p) => p.place_type === "five_day");
-  const seven_days = places.filter((p) => p.place_type === "seven_days");
-  const eight_days = places.filter((p) => p.place_type === "eight_days");
-  const ten_days = places.filter((p) => p.place_type === "ten_days");
-  const fourteen_days = places.filter((p) => p.place_type === "fourteen_days");
-  const eighteen_dyas = places.filter((p) => p.place_type === "eighteen_dyas");
-  // Remove the getTrendingPlace function and use array indices directly
-  const trendingPlace1 = trendingPlaces[0] || {};
-  const trendingPlace2 = trendingPlaces[1] || {};
-  const trendingPlace3 = trendingPlaces[2] || {};
-  const trendingPlace4 = trendingPlaces[3] || {};
-  const trendingPlace5 = trendingPlaces[4] || {};
+  const categorizedPlaces = useMemo(() => {
+    const categories = {
+      trending: [],
+      five_day: [],
+      seven_days: [],
+      eight_days: [],
+      ten_days: [],
+      fourteen_days: [],
+      eighteen_days: [],
+    };
+
+    for (const place of places) {
+      if (place.place_type && categories[place.place_type]) {
+        categories[place.place_type].push(place);
+      }
+    }
+    return categories;
+  }, [places]);
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center min-h-screen">
-        <div className="loader"></div>
+      <div className="flex flex-col items-center justify-center min-h-screen">
+        <div className="loader" />
+        <div className="mt-4 text-lg text-gray-300"></div>
       </div>
     );
   }
@@ -256,359 +313,66 @@ export default function TravelService() {
             style={{ scrollBehavior: "smooth" }} // Enable smooth scroll for anchor navigation
           >
             {/* Trending Section */}
-           
-            {
-  (trendingPlace1?.main_image || trendingPlace2?.main_image || trendingPlace3?.main_image || trendingPlace4?.main_image || trendingPlace5?.main_image) ? (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 1.2, ease: "easeOut" }}
-      className="mb-16"
-      style={{ marginTop: "80px" }} // Add margin to push Trending below navbar
-    >
-      <h1 className="text-3xl font-bold mb-6">Trending</h1>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4">
-        {/* First row - left */}
-        {trendingPlace1?.main_image && (
-          <motion.div
-            className="lg:col-span-4 md:col-span-2 col-span-1 relative rounded-lg overflow-hidden h-[400px]"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "0px 0px -100px 0px" }}
-            transition={{
-              duration: 0.8,
-              ease: [0.16, 0.77, 0.47, 0.97],
-              delay: 0.15,
-            }}
-            whileHover={{ scale: 1.05 }}
-          >
-            <img
-              src={getImageUrl(trendingPlace1.main_image)}
-              alt={trendingPlace1.title}
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
-            <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
-              <h3 className="text-xl font-bold mb-2">{trendingPlace1.title}</h3>
-              {trendingPlace1.package_title && (
-                <p className="text-blue-300 mb-2">{trendingPlace1.package_title}</p>
-              )}
-            </div>
-            <button
-              onClick={() => navigate(`/PlaceView/${trendingPlace1.id}`, { state: { place: trendingPlace1 } })}
-              className="absolute bottom-4 right-4 bg-blue-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg transition-colors"
-            >
-              Book Now
-            </button>
-          </motion.div>
-        )}
-        {/* First row - middle */}
-        {trendingPlace2?.main_image && (
-          <motion.div
-            className="lg:col-span-4 md:col-span-2 col-span-1 relative rounded-lg overflow-hidden h-[400px]"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "0px 0px -100px 0px" }}
-            transition={{
-              duration: 0.8,
-              ease: [0.16, 0.77, 0.47, 0.97],
-              delay: 0.3,
-            }}
-            whileHover={{ scale: 1.05 }}
-          >
-            <img
-              src={getImageUrl(trendingPlace2.main_image)}
-              alt={trendingPlace2.title}
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
-            <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
-              <h3 className="text-xl font-bold mb-2">{trendingPlace2.title}</h3>
-              {trendingPlace2.package_title && (
-                <p className="text-blue-300 mb-2">{trendingPlace2.package_title}</p>
-              )}
-            </div>
-            <button
-              onClick={() => navigate(`/PlaceView/${trendingPlace2.id}`, { state: { place: trendingPlace2 } })}
-              className="absolute bottom-4 right-4 bg-blue-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg transition-colors"
-            >
-              Book Now
-            </button>
-          </motion.div>
-        )}
-        {/* Right column */}
-        {trendingPlace3?.main_image && (
-          <motion.div
-            className="lg:col-span-4 lg:row-span-2 md:col-span-2 col-span-1 relative rounded-lg overflow-hidden h-[800px]"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "0px 0px -100px 0px" }}
-            transition={{
-              duration: 0.8,
-              ease: [0.16, 0.77, 0.47, 0.97],
-              delay: 0.45,
-            }}
-            whileHover={{ scale: 1.05 }}
-          >
-            <img
-              src={getImageUrl(trendingPlace3.main_image)}
-              alt={trendingPlace3.title}
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
-            <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
-              <h3 className="text-xl font-bold mb-2">{trendingPlace3.title}</h3>
-              {trendingPlace3.package_title && (
-                <p className="text-blue-300 mb-2">{trendingPlace3.package_title}</p>
-              )}
-            </div>
-            <button
-              onClick={() => navigate(`/PlaceView/${trendingPlace3.id}`, { state: { place: trendingPlace3 } })}
-              className="absolute bottom-4 right-4 bg-blue-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg transition-colors"
-            >
-              Book Now
-            </button>
-          </motion.div>
-        )}
-        {/* Second row large */}
-        {trendingPlace4?.main_image && (
-          <motion.div
-            className="lg:col-span-6 md:col-span-2 col-span-1 relative rounded-lg overflow-hidden h-[400px]"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "0px 0px -100px 0px" }}
-            transition={{
-              duration: 0.8,
-              ease: [0.16, 0.77, 0.47, 0.97],
-              delay: 0.6,
-            }}
-            whileHover={{ scale: 1.05 }}
-          >
-            <img
-              src={getImageUrl(trendingPlace4.main_image)}
-              alt={trendingPlace4.title}
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
-            <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
-              <h3 className="text-xl font-bold mb-2">{trendingPlace4.title}</h3>
-              {trendingPlace4.package_title && (
-                <p className="text-blue-300 mb-2">{trendingPlace4.package_title}</p>
-              )}
-            </div>
-            <button
-              onClick={() => navigate(`/PlaceView/${trendingPlace4.id}`, { state: { place: trendingPlace4 } })}
-              className="absolute bottom-4 right-4 bg-blue-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg transition-colors"
-            >
-              Book Now
-            </button>
-          </motion.div>
-        )}
-        {/* Second row smaller */}
-        {trendingPlace5?.main_image && (
-          <motion.div
-            className="lg:col-span-2 md:col-span-2 col-span-1 relative rounded-lg overflow-hidden h-[400px]"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "0px 0px -100px 0px" }}
-            transition={{
-              duration: 0.8,
-              ease: [0.16, 0.77, 0.47, 0.97],
-              delay: 0.75,
-            }}
-            whileHover={{ scale: 1.05 }}
-          >
-            <img
-              src={getImageUrl(trendingPlace5.main_image)}
-              alt={trendingPlace5.title}
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent"></div>
-            <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
-              <h3 className="text-xl font-bold mb-2">{trendingPlace5.title}</h3>
-              {trendingPlace5.package_title && (
-                <p className="text-blue-300 mb-2">{trendingPlace5.package_title}</p>
-              )}
-            </div>
-            <button
-              onClick={() => navigate(`/PlaceView/${trendingPlace5.id}`, { state: { place: trendingPlace5 } })}
-              className="absolute bottom-4 right-4 bg-blue-600 hover:bg-teal-700 text-white px-6 py-2 rounded-lg transition-colors"
-            >
-              Book Now
-            </button>
-          </motion.div>
-        )}
-      </div>
-    </motion.div>
-  ) : (
-    <div className="text-center py-16">
-      <h2 className="text-2xl font-semibold text-gray-600">No Trending Places Available</h2>
-      <p className="text-gray-500 mt-2">Check back later for exciting destinations!</p>
-    </div>
-  )
-}
-            {/* Leisure Travel Section */}
-            <SectionHeader title="Five Day Package" />
-            <motion.div
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              transition={{ duration: 0.8 }}
-            >
-              {five_day.map((place) => (
-                <PlaceCard
-                  key={place.id}
-                  place={place}
-                  onClick={(place) => navigate(`/PlaceView/${place.id}`, { state: { place } })}
-                  buttonText="View Details"
-                />
-              ))}
-            </motion.div>
-            {/* Adventure Travel Section */}
-            <SectionHeader title="Seven Days Package" />
-
-            <motion.div
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              transition={{ duration: 0.8 }}
-            >
-              
-              {seven_days.map((place) => (
-                <PlaceCard
-                  key={place.id}
-                  place={place}
-                  onClick={(place) => navigate(`/PlaceView/${place.id}`, { state: { place } })}
-                  buttonText="Buy Now"
-                />
-              ))}
-            </motion.div>
-
-
-
-
-            {/* Hiking & Trekking Section */}
-            <SectionHeader title="Eight Days Package" />
-            <motion.div
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              transition={{ duration: 0.8 }}
-            >
-              {eight_days.map((place) => (
-                <PlaceCard
-                  key={place.id}
-                  place={place}
-                  onClick={(place) => navigate(`/PlaceView/${place.id}`, { state: { place } })}
-                  buttonText="Buy Now"
-                />
-              ))}
-            </motion.div>
-
-            <SectionHeader title="Ten Days Package" />
-            <motion.div
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              transition={{ duration: 0.8 }}
-            >
-              {ten_days.map((place) => (
-                <PlaceCard
-                  key={place.id}
-                  place={place}
-                  onClick={(place) => navigate(`/PlaceView/${place.id}`, { state: { place } })}
-                  buttonText="Buy Now"
-                />
-              ))}
-            </motion.div>
-
-
-            <SectionHeader title="Fourteen Days Package" />
-            <motion.div
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              transition={{ duration: 0.8 }}
-            >
-              {fourteen_days.map((place) => (
-                <PlaceCard
-                  key={place.id}
-                  place={place}
-                  onClick={(place) => navigate(`/PlaceView/${place.id}`, { state: { place } })}
-                  buttonText="Buy Now"
-                />
-              ))}
-            </motion.div>
-
-            <SectionHeader title="eighteen Days Package" />
-            <motion.div
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-              initial={{ opacity: 0 }}
-              whileInView={{ opacity: 1 }}
-              transition={{ duration: 0.8 }}
-            >
-              {eighteen_dyas.map((place) => (
-                <PlaceCard
-                  key={place.id}
-                  place={place}
-                  onClick={(place) => navigate(`/PlaceView/${place.id}`, { state: { place } })}
-                  buttonText="Buy Now"
-                />
-              ))}
-            </motion.div>            
-
-            
+            {categorizedPlaces.trending.length > 0 ? (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 1.2, ease: "easeOut" }}
+                className="mb-16"
+                style={{ marginTop: "80px" }} // Add margin to push Trending below navbar
+              >
+                <h1 className="text-3xl font-bold mb-6">Trending</h1>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4">
+                  {categorizedPlaces.trending.slice(0, 5).map((place, index) =>
+                    place.main_image ? (
+                      <TrendingCard
+                        key={place.id}
+                        place={place}
+                        layout={trendingLayout[index]}
+                        navigate={navigate}
+                      />
+                    ) : null
+                  )}
+                </div>
+              </motion.div>
+            ) : (
+              <div className="text-center py-16">
+                <h2 className="text-2xl font-semibold text-gray-600">No Trending Places Available</h2>
+                <p className="text-gray-500 mt-2">Check back later for exciting destinations!</p>
+              </div>
+            )}
+            {[
+              { title: "Five Day Package", places: categorizedPlaces.five_day, buttonText: "View Details" },
+              { title: "Seven Days Package", places: categorizedPlaces.seven_days, buttonText: "Buy Now" },
+              { title: "Eight Days Package", places: categorizedPlaces.eight_days, buttonText: "Buy Now" },
+              { title: "Ten Days Package", places: categorizedPlaces.ten_days, buttonText: "Buy Now" },
+              { title: "Fourteen Days Package", places: categorizedPlaces.fourteen_days, buttonText: "Buy Now" },
+              { title: "Eighteen Days Package", places: categorizedPlaces.eighteen_days, buttonText: "Buy Now" },
+            ].map((section) =>
+              section.places.length > 0 ? (
+                <React.Fragment key={section.title}>
+                  <SectionHeader title={section.title} />
+                  <motion.div
+                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+                    initial={{ opacity: 0 }}
+                    whileInView={{ opacity: 1 }}
+                    transition={{ duration: 0.8 }}
+                  >
+                    {section.places.map((place) => (
+                      <PlaceCard
+                        key={place.id}
+                        place={place}
+                        onClick={(p) => navigate(`/PlaceView/${p.id}`, { state: { place: p } })}
+                        buttonText={section.buttonText}
+                      />
+                    ))}
+                  </motion.div>
+                </React.Fragment>
+              ) : null
+            )}
           </div>
         </div>
       </div>
     </section>
   );
 }
-
-{/* Travel Guides Section */}
-
-{/* <motion.section
-className="mt-28 bg-gray-900 text-white py-10"
-initial={{ opacity: 0, scale: 0.9 }}
-whileInView={{ opacity: 1, scale: 1 }}
-transition={{ duration: 0.8 }}
->
-<h2 className="text-2xl font-bold text-center mb-6">Travel Guides</h2>
-<Swiper
-  slidesPerView={1}
-  spaceBetween={30}
-  loop={true}
-  navigation
-  pagination={{ clickable: true }}
-  modules={[Navigation, Pagination]}
-  className="w-full max-w-4xl mx-auto"
->
-  <SwiperSlide>
-    <motion.div
-      className="bg-gray-800 p-5 rounded-lg text-center shadow-lg"
-      initial={{ opacity: 0, y: 50 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      whileHover={{ scale: 1.02 }}
-      transition={{ duration: 0.8 }}
-    >
-      <motion.div
-        whileHover={{ scale: 1.1 }}
-        transition={{ duration: 0.3 }}
-      >
-        {/* You can use a static image or a guide image from backend if available */}
-        // <img
-        //   src={"/placeholder.svg"}
-        //   alt="Travel Guide"
-        //   className="w-20 h-20 rounded-full mx-auto mb-4 object-cover border-2 border-gray-500"
-        // />
-//       </motion.div>
-//       <p className="text-gray-300 italic">
-//         "I have traveled across many countries!"
-//       </p>
-//       <h4 className="font-semibold mt-2 text-white">Akeel Shihab</h4>
-//       <p className="text-sm text-gray-400">Travel Guide</p>
-//     </motion.div>
-//   </SwiperSlide>
-// </Swiper>
-// </motion.section> */
-
