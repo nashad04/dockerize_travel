@@ -1,0 +1,21 @@
+{
+  "name": "City Tour Lanka",
+  "short_name": "CityTourLanka",
+  "description": "Discover and book amazing tours, places, and experiences in Sri Lanka with City Tour Lanka.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0ea5e9",
+  "theme_color": "#0ea5e9",
+  "icons": [
+    {
+      "src": "/travel-logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/travel-logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
