@@ -18,8 +18,15 @@ SECRET_KEY = 'django-insecure-)*m7l1t+ix&law8e5#f-e!iv%jcc+-+do6!n4l*7bo=ps9z72+
 
 DEBUG = True
 
-ALLOWED_HOSTS = ['*'] 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'citytourslanka.com,admin.citytourslanka.com,').split(',')
+ALLOWED_HOSTS = [
+    '127.0.0.1',
+    'localhost',
+    'citytourslanka.com',
+    'admin.citytourslanka.com',
+]
+
+# ALLOWED_HOSTS = ['*'] 
+# ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'citytourslanka.com,admin.citytourslanka.com,').split(',')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -136,12 +143,12 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOWED_ORIGINS = [
-    "https://admin.citytourslanka.com",
-    "https://citytourslanka.com",
-    # "http://localhost:5173",
-    # "http://127.0.0.1:5173",
-    # "http://localhost:8000",
-    # "http://127.0.0.1:8000",
+    # "https://admin.citytourslanka.com",
+    # "https://citytourslanka.com",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
 ]
 
 

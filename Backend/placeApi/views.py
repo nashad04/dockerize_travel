@@ -102,6 +102,7 @@ def place_update(request, pk):
             if place.main_image and place.main_image.path and os.path.isfile(place.main_image.path):
                 os.remove(place.main_image.path)
             place.main_image = None
+
         # Handle sub images
         sub_images = request.FILES.getlist('sub_images')
         if sub_images:
@@ -112,29 +113,52 @@ def place_update(request, pk):
         elif data.get('sub_images_clear') == 'true':
             for img in place.sub_images.all():
                 img.delete()
+
         # Handle itinerary data
         itinerary_data = data.get('itinerary', [])
         if isinstance(itinerary_data, str):
             itinerary_data = json.loads(itinerary_data)
-        # Delete existing itinerary data and photos
-        for day in place.itinerary_days.all():
-            for photo in day.photos.all():
-                if photo.image and photo.image.path and os.path.isfile(photo.image.path):
-                    os.remove(photo.image.path)
-                photo.delete()
-            day.delete()
-        # Create new itinerary data
+
+        # Build a map of existing days by 'day' field
+        existing_days = {d.day: d for d in place.itinerary_days.all()}
+        new_days = set()
+
         for day_data in itinerary_data:
-            day = ItineraryDay.objects.create(
-                place=place,
-                day=day_data.get('day'),
-                sub_iterative_description=day_data.get('sub_iterative_description', ''),
-                sub_description=day_data.get('sub_description', '')
-            )
-            photos = request.FILES.getlist('itinerary_photos')
-            for photo in photos:
-                if photo.name.startswith(f'day{day_data.get("day")}_'):
-                    ItineraryPhoto.objects.create(itinerary_day=day, image=photo)
+            day_num = day_data.get('day')
+            new_days.add(day_num)
+            if day_num in existing_days:
+                # Update existing day
+                day = existing_days[day_num]
+                day.sub_iterative_description = day_data.get('sub_iterative_description', '')
+                day.sub_description = day_data.get('sub_description', '')
+                day.save()
+                # Optionally handle photos for this day
+                photos = request.FILES.getlist('itinerary_photos')
+                for photo in photos:
+                    if photo.name.startswith(f'day{day_num}_'):
+                        ItineraryPhoto.objects.create(itinerary_day=day, image=photo)
+            else:
+                # Create new day
+                day = ItineraryDay.objects.create(
+                    place=place,
+                    day=day_num,
+                    sub_iterative_description=day_data.get('sub_iterative_description', ''),
+                    sub_description=day_data.get('sub_description', '')
+                )
+                photos = request.FILES.getlist('itinerary_photos')
+                for photo in photos:
+                    if photo.name.startswith(f'day{day_num}_'):
+                        ItineraryPhoto.objects.create(itinerary_day=day, image=photo)
+
+        # Delete days that are not in the new data
+        for day_num, day in existing_days.items():
+            if day_num not in new_days:
+                for photo in day.photos.all():
+                    if photo.image and photo.image.path and os.path.isfile(photo.image.path):
+                        os.remove(photo.image.path)
+                    photo.delete()
+                day.delete()
+
         serializer.save()
         return Response(PlaceSerializer(place).data)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
