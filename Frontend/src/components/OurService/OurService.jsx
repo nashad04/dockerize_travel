@@ -13,6 +13,7 @@ import PropTypes from "prop-types";
 import { motion } from "framer-motion";
 import axios from "axios";
 import "./OurService.css";
+import LoadingEffect from "../Servicess/Slider";
 
 // Animation variants
 const container = {
@@ -130,7 +131,9 @@ export default function ContactSection({ onOrderClick }) {
         </motion.h1>
 
         {loading ? (
-          <p>Loading services...</p>
+          <div className="flex justify-center items-center min-h-[200px]">
+            <LoadingEffect />
+          </div>
         ) : error ? (
           <p>{error}</p>
         ) : (

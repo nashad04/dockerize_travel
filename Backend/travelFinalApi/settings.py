@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'placeApi',
     'rest_framework',
     'corsheaders',
+
 ]
 
 MIDDLEWARE = [
@@ -49,7 +50,9 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    
 ]
+
 
 ROOT_URLCONF = 'travelFinalApi.urls'
 
@@ -84,6 +87,15 @@ WSGI_APPLICATION = 'travelFinalApi.wsgi.application'
 #         'PORT': '5432',
 #     }
 # }
+
+#  increase the speed
+
+REST_FRAMEWORK = {
+    'DEFAULT_RENDERER_CLASSES': (
+        'rest_framework.renderers.JSONRenderer',
+    ),
+}
+
 
 DATABASES = {
     'default': {
