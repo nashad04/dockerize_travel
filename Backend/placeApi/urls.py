@@ -6,7 +6,22 @@ from .views import (
     list_items, create_item, get_item, update_item, delete_item,
     list_gallery_photos, create_gallery_photo, delete_gallery_photo,
     list_services, create_service, get_service, update_service, delete_service,
-    list_posts, create_post, get_post, update_post, delete_post , list_contacts, create_contact,get_contact,update_contact,delete_contact, list_front, create_front, get_front, update_front, delete_front
+    list_posts, create_post, get_post, update_post, delete_post , list_contacts, create_contact,get_contact,update_contact,delete_contact, list_front, create_front, get_front, update_front, delete_front,
+     get_about_content, create_or_update_about_content, update_about_content, delete_about_content,
+    list_about_features, create_about_feature, get_about_feature, update_about_feature, delete_about_feature,
+    get_complete_about, save_all_about, reorder_about_features, list_team_members, create_team_member, update_team_member, delete_team_member, reorder_team_members,     # ... your existing imports ...
+    list_contact_admin, create_contact_admin, get_contact_admin, 
+    update_contact_admin, delete_contact_admin, filter_contact_admin_by_type,  list_contact_messages,
+    create_contact_message,
+    get_contact_message,
+    update_contact_message,
+    delete_contact_message,
+    mark_message_as_read,
+    mark_message_as_unread,
+    get_contact_messages_stats,
+    export_contact_messages_csv,
+    bulk_delete_contact_messages,
+
 )
 
 urlpatterns = [
@@ -68,5 +83,62 @@ urlpatterns = [
     path('front/<int:pk>/', get_front, name='get_front'),
     path('front/<int:pk>/update/', update_front, name='update_front'),
     path('front/<int:pk>/delete/', delete_front, name='delete_front'),
+    
+    #about us
+    
+        # About Us Content URLs (CRUD) # About Content URLs (CRUD)
+    path('about/content/', get_about_content, name='get_about_content'),
+    path('about/content/create/', create_or_update_about_content, name='create_or_update_about_content'),
+    path('about/content/update/', update_about_content, name='update_about_content'),
+    path('about/content/delete/', delete_about_content, name='delete_about_content'),
+    
+    # About Features URLs (CRUD)
+    path('about/features/', list_about_features, name='list_about_features'),
+    path('about/features/create/', create_about_feature, name='create_about_feature'),
+    path('about/features/<int:pk>/', get_about_feature, name='get_about_feature'),
+    path('about/features/<int:pk>/update/', update_about_feature, name='update_about_feature'),
+    path('about/features/<int:pk>/delete/', delete_about_feature, name='delete_about_feature'),
+    path('about/features/reorder/', reorder_about_features, name='reorder_about_features'),
+    
+    # Combined About Us URLs
+    path('about/complete/', get_complete_about, name='get_complete_about'),
+    path('about/save-all/', save_all_about, name='save_all_about'),
+    
+    
+    
+    path("team/members/", list_team_members, name="team-list"),
+    path("team/members/create/", create_team_member, name="team-create"),
+    path("team/members/<int:pk>/update/", update_team_member, name="team-update"),
+    path("team/members/<int:pk>/delete/", delete_team_member, name="team-delete"),
+    path("team/members/reorder/", reorder_team_members, name="team-reorder"),
+
+    
+    # contact
+    
+      # ContactAdmin URLs
+    path('contact-admin/', list_contact_admin, name='list_contact_admin'),
+    path('contact-admin/create/', create_contact_admin, name='create_contact_admin'),
+    path('contact-admin/<int:pk>/',get_contact_admin, name='get_contact_admin'),
+    path('contact-admin/<int:pk>/update/',update_contact_admin, name='update_contact_admin'),
+    path('contact-admin/<int:pk>/delete/',delete_contact_admin, name='delete_contact_admin'),
+    path('contact-admin/filter/', filter_contact_admin_by_type, name='filter_contact_admin_by_type'),
+    
+    
+    #user messages
+    
+    
+    path('contact-messages/', list_contact_messages, name='list_contact_messages'),
+    path('contact-messages/create/', create_contact_message, name='create_contact_message'),
+    path('contact-messages/<int:pk>/', get_contact_message, name='get_contact_message'),
+    path('contact-messages/<int:pk>/update/', update_contact_message, name='update_contact_message'),
+    path('contact-messages/<int:pk>/delete/', delete_contact_message, name='delete_contact_message'),
+    path('contact-messages/<int:pk>/mark-read/', mark_message_as_read, name='mark_message_as_read'),
+    path('contact-messages/<int:pk>/mark-unread/', mark_message_as_unread, name='mark_message_as_unread'),
+    path('contact-messages/stats/', get_contact_messages_stats, name='get_contact_messages_stats'),
+    path('contact-messages/export-csv/', export_contact_messages_csv, name='export_contact_messages_csv'),
+    path('contact-messages/bulk-delete/', bulk_delete_contact_messages, name='bulk_delete_contact_messages'),
+
+ 
+    
 
 ]

@@ -1,14 +1,23 @@
 from django.shortcuts import render
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view,parser_classes
 from rest_framework.response import Response
 from rest_framework import status
-from .models import Place, PlaceImage, ItineraryDay, ItineraryPhoto, Booking, Item, Service, GalleryPhoto, Post,Contact, Front
-from .serializers import PlaceSerializer, BookingSerializer, ItemSerializer, ServiceSerializer, GalleryPhotoSerializer, PostSerializer,ContactSerializer, FrontSerializer
+from .models import Place, PlaceImage, ItineraryDay, ItineraryPhoto, Booking, Item, Service, GalleryPhoto, Post,Contact, Front, AboutUsContent, AboutFeature, TeamMember,     Place, PlaceImage, ItineraryDay, ItineraryPhoto, Booking, Item, Service, GalleryPhoto, Post, Contact, Front, AboutUsContent, AboutFeature, TeamMember,ContactAdmin, ContactMessage  # Add this
+
+from .serializers import PlaceSerializer, BookingSerializer, ItemSerializer, ServiceSerializer, GalleryPhotoSerializer, PostSerializer,ContactSerializer, FrontSerializer, AboutUsContentSerializer, AboutFeatureSerializer, TeamMemberSerializer, PlaceSerializer, BookingSerializer, ItemSerializer, ServiceSerializer, GalleryPhotoSerializer, PostSerializer, ContactSerializer, FrontSerializer, AboutUsContentSerializer, AboutFeatureSerializer, TeamMemberSerializer,ContactAdminSerializer, ContactMessageSerializer, ContactMessageCreateSerializer, ContactMessageStatsSerializer  # Add this
 import os
 import json
 from django.core.mail import send_mail
 from django.conf import settings
 import logging
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
+from django.shortcuts import get_object_or_404
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+import csv
+from django.http import HttpResponse
+import logging
+
 
 
 # Set up logging
@@ -493,12 +502,12 @@ def delete_service(request, pk):
 @api_view(['GET'])
 def list_gallery_photos(request):
     photos = GalleryPhoto.objects.all().order_by('-uploaded_at')
-    serializer = GalleryPhotoSerializer(photos, many=True)
+    serializer = GalleryPhotoSerializer(photos, many=True, context={'request': request})
     return Response(serializer.data)
 
 @api_view(['POST'])
 def create_gallery_photo(request):
-    serializer = GalleryPhotoSerializer(data=request.data)
+    serializer = GalleryPhotoSerializer(data=request.data, context={'request': request})
     if serializer.is_valid():
         serializer.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -521,7 +530,7 @@ def delete_gallery_photo(request, pk):
 @api_view(['GET'])
 def list_posts(request):
     posts = Post.objects.all().order_by('-created_at')
-    serializer = PostSerializer(posts, many=True)
+    serializer = PostSerializer(posts, many=True, context={'request': request})
     return Response(serializer.data)
 
 @api_view(['POST'])
@@ -536,10 +545,11 @@ def create_post(request):
 def get_post(request, pk):
     try:
         post = Post.objects.get(pk=pk)
-        serializer = PostSerializer(post)
+        serializer = PostSerializer(post, context={'request': request})
         return Response(serializer.data)
     except Post.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
+    
 
 @api_view(['PUT', 'POST'])
 def update_post(request, pk):
@@ -709,3 +719,984 @@ def delete_front(request, pk):
         return Response(status=status.HTTP_404_NOT_FOUND)
     except Exception as e:
         return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    
+# about us
+
+
+# ============= ABOUT US CONTENT CRUD =============
+
+# List/Get About Us Content (Singleton - only one instance)
+@api_view(['GET'])
+def get_about_content(request):
+    """Get or create the single About Us content instance"""
+    try:
+        about_content = AboutUsContent.objects.first()
+        if not about_content:
+            # Create default content if none exists
+            about_content = AboutUsContent.objects.create(
+                title='About Us',
+                paragraph1='We are a passionate team of travel experts dedicated to showcasing the incredible beauty and rich culture of Sri Lanka.',
+                paragraph2='Our mission is to create unforgettable experiences while promoting sustainable tourism and supporting local communities.',
+                vision_title='Our Vision',
+                vision_text="To be Sri Lanka's most trusted travel partner."
+            )
+        serializer = AboutUsContentSerializer(about_content)
+        return Response(serializer.data)
+    except Exception as e:
+        logger.error(f"Error in get_about_content: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Create/Update About Us Content
+@api_view(['POST'])
+def create_or_update_about_content(request):
+    """Create or update About Us content (singleton pattern)"""
+    try:
+        about_content = AboutUsContent.objects.first()
+        
+        if about_content:
+            # Update existing
+            serializer = AboutUsContentSerializer(about_content, data=request.data, partial=True)
+        else:
+            # Create new
+            serializer = AboutUsContentSerializer(data=request.data)
+        
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED if not about_content else status.HTTP_200_OK)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        logger.error(f"Error in create_or_update_about_content: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Update About Us Content
+@api_view(['PUT', 'PATCH'])
+def update_about_content(request):
+    """Update the About Us content"""
+    try:
+        about_content = AboutUsContent.objects.first()
+        if not about_content:
+            return Response({'error': 'About Us content not found'}, status=status.HTTP_404_NOT_FOUND)
+        
+        serializer = AboutUsContentSerializer(about_content, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        logger.error(f"Error in update_about_content: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Delete About Us Content
+@api_view(['DELETE'])
+def delete_about_content(request):
+    """Delete the About Us content"""
+    try:
+        about_content = AboutUsContent.objects.first()
+        if not about_content:
+            return Response({'error': 'About Us content not found'}, status=status.HTTP_404_NOT_FOUND)
+        
+        about_content.delete()
+        return Response({'message': 'About Us content deleted successfully'}, status=status.HTTP_204_NO_CONTENT)
+    except Exception as e:
+        logger.error(f"Error in delete_about_content: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# ============= ABOUT FEATURES CRUD =============
+
+# List all About Features
+@api_view(['GET'])
+def list_about_features(request):
+    """List all active About features"""
+    try:
+        features = AboutFeature.objects.filter(is_active=True).order_by('order')
+        serializer = AboutFeatureSerializer(features, many=True)
+        return Response(serializer.data)
+    except Exception as e:
+        logger.error(f"Error in list_about_features: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Create About Feature
+@api_view(['POST'])
+def create_about_feature(request):
+    """Create a new About feature"""
+    try:
+        serializer = AboutFeatureSerializer(data=request.data)
+        if serializer.is_valid():
+            # Auto-set the order to be last
+            max_order = AboutFeature.objects.aggregate(models.Max('order'))['order__max'] or 0
+            serializer.save(order=max_order + 1)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        logger.error(f"Error in create_about_feature: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Get single About Feature
+@api_view(['GET'])
+def get_about_feature(request, pk):
+    """Get a single About feature"""
+    try:
+        feature = AboutFeature.objects.get(pk=pk)
+        serializer = AboutFeatureSerializer(feature)
+        return Response(serializer.data)
+    except AboutFeature.DoesNotExist:
+        return Response({'error': 'Feature not found'}, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in get_about_feature: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Update About Feature
+@api_view(['PUT', 'PATCH'])
+def update_about_feature(request, pk):
+    """Update an About feature"""
+    try:
+        feature = AboutFeature.objects.get(pk=pk)
+        serializer = AboutFeatureSerializer(feature, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except AboutFeature.DoesNotExist:
+        return Response({'error': 'Feature not found'}, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in update_about_feature: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Delete About Feature
+@api_view(['DELETE'])
+def delete_about_feature(request, pk):
+    """Delete (soft delete) an About feature"""
+    try:
+        feature = AboutFeature.objects.get(pk=pk)
+        # Soft delete - just mark as inactive
+        feature.is_active = False
+        feature.save()
+        return Response({'message': 'Feature deleted successfully'}, status=status.HTTP_204_NO_CONTENT)
+    except AboutFeature.DoesNotExist:
+        return Response({'error': 'Feature not found'}, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in delete_about_feature: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# ============= ABOUT FEATURES CRUD =============
+
+# Create About Feature
+@api_view(['POST'])
+def create_about_feature(request):
+    """Create a new about feature"""
+    try:
+        serializer = AboutFeatureSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        logger.error(f"Error in create_about_feature: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# List About Features
+@api_view(['GET'])
+def list_about_features(request):
+    """List all about features"""
+    try:
+        features = AboutFeature.objects.filter(is_active=True).order_by('order')
+        serializer = AboutFeatureSerializer(features, many=True)
+        return Response(serializer.data)
+    except Exception as e:
+        logger.error(f"Error in list_about_features: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Get single About Feature
+@api_view(['GET'])
+def get_about_feature(request, pk):
+    """Get a single about feature"""
+    try:
+        feature = AboutFeature.objects.get(pk=pk)
+        serializer = AboutFeatureSerializer(feature)
+        return Response(serializer.data)
+    except AboutFeature.DoesNotExist:
+        return Response({'error': 'Feature not found'}, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in get_about_feature: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Update About Feature
+@api_view(['PUT', 'PATCH'])
+def update_about_feature(request, pk):
+    """Update an about feature"""
+    try:
+        feature = AboutFeature.objects.get(pk=pk)
+        serializer = AboutFeatureSerializer(feature, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except AboutFeature.DoesNotExist:
+        return Response({'error': 'Feature not found'}, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in update_about_feature: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Delete About Feature
+@api_view(['DELETE'])
+def delete_about_feature(request, pk):
+    """Delete an about feature"""
+    try:
+        feature = AboutFeature.objects.get(pk=pk)
+        feature.delete()
+        return Response({'message': 'Feature deleted successfully'}, status=status.HTTP_204_NO_CONTENT)
+    except AboutFeature.DoesNotExist:
+        return Response({'error': 'Feature not found'}, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in delete_about_feature: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# ============= ABOUT CONTENT CRUD =============
+
+# Get About Content
+@api_view(['GET'])
+def get_about_content(request):
+    """Get about us content"""
+    try:
+        content = AboutUsContent.objects.first()
+        if content:
+            serializer = AboutUsContentSerializer(content)
+            return Response(serializer.data)
+        return Response({'message': 'No content found'}, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in get_about_content: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Create or Update About Content
+@api_view(['POST', 'PUT'])
+def create_or_update_about_content(request):
+    """Create or update about us content"""
+    try:
+        content = AboutUsContent.objects.first()
+        if content:
+            serializer = AboutUsContentSerializer(content, data=request.data, partial=True)
+        else:
+            serializer = AboutUsContentSerializer(data=request.data)
+        
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        logger.error(f"Error in create_or_update_about_content: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Update About Content
+@api_view(['PUT', 'PATCH'])
+def update_about_content(request):
+    """Update about us content"""
+    try:
+        content = AboutUsContent.objects.first()
+        if not content:
+            return Response({'error': 'Content not found'}, status=status.HTTP_404_NOT_FOUND)
+        
+        serializer = AboutUsContentSerializer(content, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        logger.error(f"Error in update_about_content: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Delete About Content
+@api_view(['DELETE'])
+def delete_about_content(request):
+    """Delete about us content"""
+    try:
+        content = AboutUsContent.objects.first()
+        if content:
+            content.delete()
+            return Response({'message': 'Content deleted successfully'}, status=status.HTTP_204_NO_CONTENT)
+        return Response({'error': 'Content not found'}, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in delete_about_content: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# ============= COMBINED OPERATIONS =============
+
+# Get complete About Us data
+@api_view(['GET'])
+def get_complete_about(request):
+    """Get all About Us content including features"""
+    try:
+        # Get or create main content
+        about_content = AboutUsContent.objects.first()
+        if not about_content:
+            about_content = AboutUsContent.objects.create(
+                title='About Us',
+                paragraph1='We are a passionate team of travel experts dedicated to showcasing the incredible beauty and rich culture of Sri Lanka.',
+                paragraph2='Our mission is to create unforgettable experiences while promoting sustainable tourism and supporting local communities.',
+                vision_title='Our Vision',
+                vision_text="To be Sri Lanka's most trusted travel partner."
+            )
+        
+        # Get active features
+        features = AboutFeature.objects.filter(is_active=True).order_by('order')
+        
+        # If no features exist, create default ones
+        if not features.exists():
+            default_features = [
+                {
+                    'icon': 'Shield',
+                    'title': 'Trusted & Reliable',
+                    'description': 'Over 10 years of excellence in Sri Lankan tourism with 5000+ happy travelers',
+                    'order': 1
+                },
+                {
+                    'icon': 'Heart',
+                    'title': 'Local Experience',
+                    'description': 'Authentic insider knowledge and genuine connections with local communities',
+                    'order': 2
+                },
+                {
+                    'icon': 'Award',
+                    'title': 'Award Winning',
+                    'description': 'Recognized for outstanding service and sustainable tourism practices',
+                    'order': 3
+                },
+                {
+                    'icon': 'TrendingUp',
+                    'title': 'Best Value',
+                    'description': 'Competitive pricing with no hidden costs and 24/7 customer support',
+                    'order': 4
+                }
+            ]
+            for feature_data in default_features:
+                AboutFeature.objects.create(**feature_data)
+            features = AboutFeature.objects.filter(is_active=True).order_by('order')
+        
+        data = {
+            'main_content': AboutUsContentSerializer(about_content).data,
+            'features': AboutFeatureSerializer(features, many=True).data
+        }
+        
+        return Response(data)
+    except Exception as e:
+        logger.error(f"Error in get_complete_about: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+# Save all About Us data at once
+@api_view(['POST', 'PUT'])
+def save_all_about(request):
+    """Save all About Us content at once (for admin panel)"""
+    try:
+        main_content_data = request.data.get('mainContent', {})
+        features_data = request.data.get('reasons', [])
+        
+        # Update or create main content
+        if main_content_data:
+            about_content, created = AboutUsContent.objects.update_or_create(
+                id=1,  # Always use ID 1 for singleton
+                defaults={
+                    'title': main_content_data.get('title', 'About Us'),
+                    'paragraph1': main_content_data.get('paragraph1', ''),
+                    'paragraph2': main_content_data.get('paragraph2', ''),
+                    'vision_title': main_content_data.get('visionTitle', 'Our Vision'),
+                    'vision_text': main_content_data.get('visionText', '')
+                }
+            )
+        
+        # Handle features
+        if features_data is not None:
+            # Soft delete all existing features
+            AboutFeature.objects.all().update(is_active=False)
+            
+            # Create or update features
+            for index, feature_data in enumerate(features_data):
+                feature_id = feature_data.get('id')
+                
+                if feature_id:
+                    # Update existing feature
+                    try:
+                        feature = AboutFeature.objects.get(id=feature_id)
+                        feature.icon = feature_data.get('icon', 'Shield')
+                        feature.title = feature_data.get('title', '')
+                        feature.description = feature_data.get('description', '')
+                        feature.order = index
+                        feature.is_active = True
+                        feature.save()
+                    except AboutFeature.DoesNotExist:
+                        # Create new if ID doesn't exist
+                        AboutFeature.objects.create(
+                            icon=feature_data.get('icon', 'Shield'),
+                            title=feature_data.get('title', ''),
+                            description=feature_data.get('description', ''),
+                            order=index,
+                            is_active=True
+                        )
+                else:
+                    # Create new feature
+                    AboutFeature.objects.create(
+                        icon=feature_data.get('icon', 'Shield'),
+                        title=feature_data.get('title', ''),
+                        description=feature_data.get('description', ''),
+                        order=index,
+                        is_active=True
+                    )
+        
+        return Response({
+            'status': 'success',
+            'message': 'About Us content updated successfully'
+        })
+    
+    except Exception as e:
+        logger.error(f"Error in save_all_about: {str(e)}")
+        return Response({
+            'status': 'error',
+            'message': str(e)
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+# Reorder features
+@api_view(['POST'])
+def reorder_about_features(request):
+    """Reorder About features based on provided IDs list"""
+    try:
+        feature_ids = request.data.get('feature_ids', [])
+        
+        for index, feature_id in enumerate(feature_ids):
+            AboutFeature.objects.filter(id=feature_id).update(order=index)
+        
+        return Response({'status': 'Features reordered successfully'})
+    except Exception as e:
+        logger.error(f"Error in reorder_about_features: {str(e)}")
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+    
+# ✅ List all team members
+@api_view(["GET"])
+def list_team_members(request):
+    members = TeamMember.objects.all().order_by("order")
+    serializer = TeamMemberSerializer(members, many=True)
+    return Response(serializer.data)
+
+@api_view(["POST"])
+@parser_classes([MultiPartParser, FormParser])
+def create_team_member(request):
+    try:
+        # Log incoming data
+        logger.info(f"Received data: {request.data}")
+        logger.info(f"Received files: {request.FILES}")
+        
+        # Create serializer with context
+        serializer = TeamMemberSerializer(
+            data=request.data,
+            context={'request': request}  # Important for image_url field
+        )
+        
+        if serializer.is_valid():
+            team_member = serializer.save()
+            logger.info(f"Successfully created team member: {team_member.name}")
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        
+        logger.error(f"TeamMember serializer errors: {serializer.errors}")
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        
+    except Exception as e:
+        logger.error(f"Error creating team member: {str(e)}")
+        logger.error(f"Error type: {type(e).__name__}")
+        import traceback
+        logger.error(f"Traceback: {traceback.format_exc()}")
+        return Response(
+            {"error": str(e), "detail": "Failed to create team member"},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+        
+        
+# ✅ Update member
+@api_view(["PUT"])
+@parser_classes([MultiPartParser, FormParser])
+def update_team_member(request, pk):
+    member = get_object_or_404(TeamMember, pk=pk)
+    serializer = TeamMemberSerializer(member, data=request.data, partial=True)
+    if serializer.is_valid():
+        serializer.save()
+        return Response(serializer.data)
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+# ✅ Delete member
+@api_view(["DELETE"])
+def delete_team_member(request, pk):
+    member = get_object_or_404(TeamMember, pk=pk)
+    member.delete()
+    return Response({"message": "Deleted successfully"}, status=status.HTTP_204_NO_CONTENT)
+
+# ✅ Reorder members
+@api_view(["POST"])
+def reorder_team_members(request):
+    order_list = request.data.get("order", [])
+    for index, member_id in enumerate(order_list):
+        try:
+            member = TeamMember.objects.get(id=member_id)
+            member.order = index
+            member.save()
+        except TeamMember.DoesNotExist:
+            continue
+    return Response({"message": "Reordered successfully"})
+
+
+# ContactAdmin CRUD views
+@api_view(['GET'])
+def list_contact_admin(request):
+    """List all contact admin entries"""
+    try:
+        contacts = ContactAdmin.objects.all()
+        serializer = ContactAdminSerializer(contacts, many=True)
+        return Response({
+            'success': True,
+            'data': serializer.data
+        })
+    except Exception as e:
+        logger.error(f"Error in list_contact_admin: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(['POST'])
+def create_contact_admin(request):
+    """Create a new contact admin entry"""
+    try:
+        serializer = ContactAdminSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({
+                'success': True,
+                'message': 'Contact admin created successfully',
+                'data': serializer.data
+            }, status=status.HTTP_201_CREATED)
+        return Response({
+            'success': False,
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        logger.error(f"Error in create_contact_admin: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(['GET'])
+def get_contact_admin(request, pk):
+    """Get a single contact admin entry"""
+    try:
+        contact = ContactAdmin.objects.get(pk=pk)
+        serializer = ContactAdminSerializer(contact)
+        return Response({
+            'success': True,
+            'data': serializer.data
+        })
+    except ContactAdmin.DoesNotExist:
+        return Response({
+            'success': False,
+            'error': 'Contact admin not found'
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in get_contact_admin: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(['PUT', 'PATCH'])
+def update_contact_admin(request, pk):
+    """Update a contact admin entry"""
+    try:
+        contact = ContactAdmin.objects.get(pk=pk)
+        serializer = ContactAdminSerializer(
+            contact, 
+            data=request.data, 
+            partial=(request.method == 'PATCH')
+        )
+        if serializer.is_valid():
+            serializer.save()
+            return Response({
+                'success': True,
+                'message': 'Contact admin updated successfully',
+                'data': serializer.data
+            })
+        return Response({
+            'success': False,
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except ContactAdmin.DoesNotExist:
+        return Response({
+            'success': False,
+            'error': 'Contact admin not found'
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in update_contact_admin: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(['DELETE'])
+def delete_contact_admin(request, pk):
+    """Delete a contact admin entry"""
+    try:
+        contact = ContactAdmin.objects.get(pk=pk)
+        contact.delete()
+        return Response({
+            'success': True,
+            'message': 'Contact admin deleted successfully'
+        }, status=status.HTTP_204_NO_CONTENT)
+    except ContactAdmin.DoesNotExist:
+        return Response({
+            'success': False,
+            'error': 'Contact admin not found'
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in delete_contact_admin: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+@api_view(['GET'])
+def filter_contact_admin_by_type(request):
+    """Filter contact admin entries by type"""
+    try:
+        contact_type = request.query_params.get('type', None)
+        if not contact_type:
+            return Response({
+                'success': False,
+                'error': 'Type parameter is required'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        contacts = ContactAdmin.objects.filter(type=contact_type)
+        serializer = ContactAdminSerializer(contacts, many=True)
+        return Response({
+            'success': True,
+            'data': serializer.data
+        })
+    except Exception as e:
+        logger.error(f"Error in filter_contact_admin_by_type: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+        
+        
+# User Massage
+
+
+# List all contact messages (Admin only - add authentication if needed)
+@api_view(['GET'])
+def list_contact_messages(request):
+    """List all contact messages with optional filtering"""
+    try:
+        messages = ContactMessage.objects.all()
+        
+        # Filter by status if provided
+        status_filter = request.query_params.get('status', None)
+        if status_filter and status_filter in ['read', 'unread']:
+            messages = messages.filter(status=status_filter)
+        
+        # Search functionality
+        search = request.query_params.get('search', None)
+        if search:
+            messages = messages.filter(
+                models.Q(name__icontains=search) |
+                models.Q(email__icontains=search) |
+                models.Q(message__icontains=search)
+            )
+        
+        serializer = ContactMessageSerializer(messages, many=True)
+        return Response({
+            'success': True,
+            'data': serializer.data,
+            'count': messages.count()
+        })
+    except Exception as e:
+        logger.error(f"Error in list_contact_messages: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# Create a new contact message (Public endpoint)
+@api_view(['POST'])
+def create_contact_message(request):
+    """Create a new contact message from contact form"""
+    try:
+        serializer = ContactMessageCreateSerializer(data=request.data)
+        if serializer.is_valid():
+            message = serializer.save()
+            
+            # Send email notification to admin (optional)
+            try:
+                from django.core.mail import send_mail
+                from django.conf import settings
+                
+                admin_subject = f'New Contact Message from {message.name}'
+                admin_message = f"""
+                New contact form submission:
+                
+                Name: {message.name}
+                Email: {message.email}
+                Phone: {message.phone or 'Not provided'}
+                
+                Message:
+                {message.message}
+                
+                Received at: {message.created_at.strftime('%Y-%m-%d %I:%M %p')}
+                """
+                
+                send_mail(
+                    admin_subject,
+                    admin_message,
+                    settings.EMAIL_HOST_USER,
+                    [settings.ADMIN_EMAIL],
+                    fail_silently=True,
+                )
+            except Exception as e:
+                logger.error(f"Failed to send email notification: {str(e)}")
+            
+            return Response({
+                'success': True,
+                'message': 'Thank you for your message! We will get back to you soon.',
+                'data': ContactMessageSerializer(message).data
+            }, status=status.HTTP_201_CREATED)
+        
+        return Response({
+            'success': False,
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        logger.error(f"Error in create_contact_message: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# Get single contact message
+@api_view(['GET'])
+def get_contact_message(request, pk):
+    """Get a single contact message"""
+    try:
+        message = ContactMessage.objects.get(pk=pk)
+        serializer = ContactMessageSerializer(message)
+        return Response({
+            'success': True,
+            'data': serializer.data
+        })
+    except ContactMessage.DoesNotExist:
+        return Response({
+            'success': False,
+            'error': 'Contact message not found'
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in get_contact_message: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# Update contact message
+@api_view(['PUT', 'PATCH'])
+def update_contact_message(request, pk):
+    """Update a contact message"""
+    try:
+        message = ContactMessage.objects.get(pk=pk)
+        serializer = ContactMessageSerializer(
+            message,
+            data=request.data,
+            partial=(request.method == 'PATCH')
+        )
+        if serializer.is_valid():
+            serializer.save()
+            return Response({
+                'success': True,
+                'message': 'Contact message updated successfully',
+                'data': serializer.data
+            })
+        return Response({
+            'success': False,
+            'errors': serializer.errors
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except ContactMessage.DoesNotExist:
+        return Response({
+            'success': False,
+            'error': 'Contact message not found'
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in update_contact_message: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# Delete contact message
+@api_view(['DELETE'])
+def delete_contact_message(request, pk):
+    """Delete a contact message"""
+    try:
+        message = ContactMessage.objects.get(pk=pk)
+        message.delete()
+        return Response({
+            'success': True,
+            'message': 'Contact message deleted successfully'
+        }, status=status.HTTP_204_NO_CONTENT)
+    except ContactMessage.DoesNotExist:
+        return Response({
+            'success': False,
+            'error': 'Contact message not found'
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in delete_contact_message: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# Mark as read
+@api_view(['PATCH'])
+def mark_message_as_read(request, pk):
+    """Mark a message as read"""
+    try:
+        message = ContactMessage.objects.get(pk=pk)
+        message.status = 'read'
+        message.save()
+        return Response({
+            'success': True,
+            'message': 'Message marked as read',
+            'data': ContactMessageSerializer(message).data
+        })
+    except ContactMessage.DoesNotExist:
+        return Response({
+            'success': False,
+            'error': 'Contact message not found'
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in mark_message_as_read: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# Mark as unread
+@api_view(['PATCH'])
+def mark_message_as_unread(request, pk):
+    """Mark a message as unread"""
+    try:
+        message = ContactMessage.objects.get(pk=pk)
+        message.status = 'unread'
+        message.save()
+        return Response({
+            'success': True,
+            'message': 'Message marked as unread',
+            'data': ContactMessageSerializer(message).data
+        })
+    except ContactMessage.DoesNotExist:
+        return Response({
+            'success': False,
+            'error': 'Contact message not found'
+        }, status=status.HTTP_404_NOT_FOUND)
+    except Exception as e:
+        logger.error(f"Error in mark_message_as_unread: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# Get message statistics
+@api_view(['GET'])
+def get_contact_messages_stats(request):
+    """Get statistics about contact messages"""
+    try:
+        total = ContactMessage.objects.count()
+        unread = ContactMessage.objects.filter(status='unread').count()
+        read = ContactMessage.objects.filter(status='read').count()
+        
+        stats = {
+            'total': total,
+            'unread': unread,
+            'read': read
+        }
+        
+        serializer = ContactMessageStatsSerializer(stats)
+        return Response({
+            'success': True,
+            'data': serializer.data
+        })
+    except Exception as e:
+        logger.error(f"Error in get_contact_messages_stats: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# Export messages to CSV
+@api_view(['GET'])
+def export_contact_messages_csv(request):
+    """Export all contact messages to CSV"""
+    try:
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = 'attachment; filename="contact_messages.csv"'
+        
+        writer = csv.writer(response)
+        writer.writerow(['ID', 'Name', 'Email', 'Phone', 'Message', 'Date', 'Time', 'Status'])
+        
+        messages = ContactMessage.objects.all()
+        for msg in messages:
+            writer.writerow([
+                msg.id,
+                msg.name,
+                msg.email,
+                msg.phone or '',
+                msg.message,
+                msg.created_at.strftime('%Y-%m-%d'),
+                msg.created_at.strftime('%I:%M %p'),
+                msg.status
+            ])
+        
+        return response
+    except Exception as e:
+        logger.error(f"Error in export_contact_messages_csv: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+# Bulk delete messages
+@api_view(['DELETE'])
+def bulk_delete_contact_messages(request):
+    """Delete multiple contact messages"""
+    try:
+        ids = request.data.get('ids', [])
+        if not ids:
+            return Response({
+                'success': False,
+                'error': 'No message IDs provided'
+            }, status=status.HTTP_400_BAD_REQUEST)
+        
+        deleted_count, _ = ContactMessage.objects.filter(id__in=ids).delete()
+        
+        return Response({
+            'success': True,
+            'message': f'{deleted_count} messages deleted successfully',
+            'deleted_count': deleted_count
+        })
+    except Exception as e:
+        logger.error(f"Error in bulk_delete_contact_messages: {str(e)}")
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

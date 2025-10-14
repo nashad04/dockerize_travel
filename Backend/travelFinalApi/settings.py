@@ -18,15 +18,7 @@ SECRET_KEY = 'django-insecure-)*m7l1t+ix&law8e5#f-e!iv%jcc+-+do6!n4l*7bo=ps9z72+
 
 DEBUG = True
 
-ALLOWED_HOSTS = [
-    '127.0.0.1',
-    'localhost',
-    'citytourslanka.com',
-    'admin.citytourslanka.com',
-]
-
-# ALLOWED_HOSTS = ['*'] 
-ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', 'citytourslanka.com,admin.citytourslanka.com,').split(',')
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -77,16 +69,16 @@ WSGI_APPLICATION = 'travelFinalApi.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.postgresql',
-#         'NAME': 'travel_data',
-#         'USER': 'postgres',
-#         'PASSWORD': '12345678',
-#         'HOST': 'localhost',
-#         'PORT': '5432',
-#     }
-# }
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'travel_data',
+        'USER': 'postgres',
+        'PASSWORD': '12345678',
+        'HOST': 'localhost',
+        'PORT': '5432',
+    }
+}
 
 #  increase the speed
 
@@ -97,16 +89,16 @@ REST_FRAMEWORK = {
 }
 
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'postgres',
-        'USER': 'postgres',  
-        'PASSWORD': 'HY2TsOozWipIXMGMD0XL',
-        'HOST': 'travel-site.csj8qkgam2pb.us-east-1.rds.amazonaws.com',
-        'PORT': '5432',
-    }
-}
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.postgresql',
+#         'NAME': 'postgres',
+#         'USER': 'postgres',  
+#         'PASSWORD': 'HY2TsOozWipIXMGMD0XL',
+#         'HOST': 'travel-site.csj8qkgam2pb.us-east-1.rds.amazonaws.com',
+#         'PORT': '5432',
+#     }
+# }
 
 
 # Password validation
@@ -153,16 +145,16 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# CORS_ALLOW_ALL_ORIGINS = True
-CORS_ALLOWED_ORIGINS = [
-    "https://admin.citytourslanka.com",
-    "https://citytourslanka.com",
-    # "http://localhost:5173",
-    # "http://127.0.0.1:5173",
-    # "http://localhost:8000",
-    # "http://127.0.0.1:8000",
-]
 
+CORS_ALLOWED_ORIGINS = [
+    # "https://admin.citytourslanka.com",
+    # "https://citytourslanka.com",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "http://localhost:5174",  # <-- Add this line
+]
 
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOW_CREDENTIALS = True
@@ -196,15 +188,15 @@ EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'rtechsolution.online@gmail.com '  # Your Gmail address
+EMAIL_HOST_USER = 'rtechsolution.online@gmail.com'  # Your Gmail address
 EMAIL_HOST_PASSWORD = 'sqwv lujj fzpt khhy'  # Your Gmail app password
-DEFAULT_FROM_EMAIL = 'nashad04mohammed@gmail.com'  # Your Gmail address
+DEFAULT_FROM_EMAIL = 'sondaviddavid773@gmail.com'  # Your Gmail address
 EMAIL_USE_SSL = False
 
 
-SECURE_SSL_REDIRECT = not DEBUG
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+SECURE_SSL_REDIRECT = False  # For local development
+SESSION_COOKIE_SECURE = False
+CSRF_COOKIE_SECURE = False
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
@@ -215,4 +207,4 @@ SECURE_HSTS_PRELOAD = True
 # For development/testing, you can use the console backend
 # EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend' 
 
-ADMIN_EMAIL = 'nashad04mohammed@gmail.com'  # <-- Set your admin email here
+ADMIN_EMAIL = 'sondaviddavid773@gmail.com'  # <-- Set your admin email here

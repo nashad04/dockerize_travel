@@ -11,6 +11,12 @@ import Gellery from "./pages/Gellery";
 import Posts from "./pages/Posts";
 import Settings from "./pages/Setting";
 import Front from "./pages/Front.jsx";
+import AboutUs from "./pages/AboutUs.jsx";
+import OurTeam from "./pages/OurTeam.jsx";
+import ContacUs from "./pages/ContectUs.jsx";
+import Users from "./pages/Users.jsx";
+
+
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(() => sessionStorage.getItem("login") === "true");
 
@@ -67,6 +73,11 @@ function App() {
           <Route path="posts" element={<Posts />} />
           <Route path="settings" element={<Settings/>}/>
           <Route path="front" element={<Front/>}/>
+          <Route path="aboutus" element={<AboutUs/>}/>
+          <Route path="ourteam" element={<OurTeam/>}/>
+          <Route path="contactus" element={<ContacUs/>}/>
+          <Route path="users" element={<Users/>}/>
+          
         </Route>
 
         {/* Catch-all route */}

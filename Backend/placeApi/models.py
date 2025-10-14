@@ -3,6 +3,7 @@ from django.contrib.auth.models import User
 import os
 from django.core.exceptions import ValidationError
 
+
 def validate_image_size(image):
     max_size_mb = 60
     if image.size > max_size_mb * 1024 * 1024:
@@ -121,27 +122,54 @@ class Item(models.Model):
 class Service(models.Model):
     service_title = models.CharField(max_length=255)
     service_description = models.TextField()
-    # image_url = models.ImageField(upload_to='services/', null=True, blank=True, validators=[validate_image_size])
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     def __str__(self):
         return self.service_title
 
 class GalleryPhoto(models.Model):
-    image = models.ImageField(upload_to='gallery/photos/',validators=[validate_image_size])
+    CATEGORY_CHOICES = [
+        ('Nature', 'Nature'),
+        ('Culture', 'Culture'),
+        ('Adventure', 'Adventure'),
+        ('Beaches', 'Beaches'),
+    ]
+    
+    image = models.ImageField(upload_to='gallery/photos/', validators=[validate_image_size])
+    title = models.CharField(max_length=100, blank=True, default='')
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='Nature')
     uploaded_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"Gallery Photo {self.id}"
+        return self.title or f"Gallery Photo {self.id}"
     
 class Post(models.Model):
+    CATEGORY_CHOICES = [
+        ('Travel Guide', 'Travel Guide'),
+        ('Culture', 'Culture'),
+        ('Adventure', 'Adventure'),
+        ('Beaches', 'Beaches'),
+        ('Food & Cuisine', 'Food & Cuisine'),
+        ('Wildlife', 'Wildlife'),
+        ('Travel', 'Travel'),
+    ]
+    
     post_title = models.CharField(max_length=255)
+    post_excerpt = models.TextField(max_length=300, blank=True, help_text="Short description of the post")
     post_content = models.TextField()
-    post_image = models.ImageField(upload_to='post_images/',validators=[validate_image_size])
+    post_image = models.ImageField(upload_to='post_images/', validators=[validate_image_size])
+    post_author = models.CharField(max_length=100, default='Travel Team')
+    post_category = models.CharField(max_length=50, choices=CATEGORY_CHOICES, default='Travel')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    def __str__(self) -> str:
+    def save(self, *args, **kwargs):
+        # Auto-generate excerpt if not provided
+        if not self.post_excerpt and self.post_content:
+            self.post_excerpt = self.post_content[:150] + '...' if len(self.post_content) > 150 else self.post_content
+        super().save(*args, **kwargs)
+
+    def __str__(self):
         return self.post_title
     
 class Contact(models.Model):
@@ -166,3 +194,117 @@ class Front(models.Model):
 
 
 
+# about us
+
+# About Us Models
+class AboutUsContent(models.Model):
+    """Main About Us page content"""
+    title = models.CharField(max_length=200, default='About Us')
+    paragraph1 = models.TextField(help_text="First paragraph of about us content")
+    paragraph2 = models.TextField(help_text="Second paragraph of about us content")
+    vision_title = models.CharField(max_length=200, default='Our Vision')
+    vision_text = models.TextField(help_text="Vision statement text")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        verbose_name = "About Us Content"
+        verbose_name_plural = "About Us Content"
+    
+    def __str__(self):
+        return self.title
+
+class AboutFeature(models.Model):
+    """Features/Reasons section items"""
+    ICON_CHOICES = [
+        ('Shield', 'Shield'),
+        ('Heart', 'Heart'),
+        ('Award', 'Award'),
+        ('TrendingUp', 'Trending Up'),
+    ]
+    
+    icon = models.CharField(max_length=50, choices=ICON_CHOICES, default='Shield')
+    title = models.CharField(max_length=200)
+    description = models.TextField(max_length=500)
+    order = models.IntegerField(default=0, help_text="Display order")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        ordering = ['order', 'created_at']
+        verbose_name = "About Feature"
+        verbose_name_plural = "About Features"
+    
+    def __str__(self):
+        return self.title
+
+
+class TeamMember(models.Model):
+    name = models.CharField(max_length=255)
+    role = models.CharField(max_length=255, blank=True, null=True)
+    bio = models.TextField(blank=True, null=True)
+    image = models.ImageField(upload_to="team/", blank=True, null=True)
+    linkedin = models.URLField(blank=True, null=True)
+    facebook = models.URLField(blank=True, null=True)  
+    instagram = models.URLField(blank=True, null=True)  
+    order = models.IntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)  # Allow null
+
+    class Meta:
+        ordering = ['order']
+
+    def __str__(self):
+        return self.name
+    
+    
+# contactUs admin
+class ContactAdmin(models.Model):
+    CONTACT_TYPES = [
+        ('email', 'Email'),
+        ('phone', 'Phone'),
+        ('whatsapp', 'WhatsApp'),
+        ('address', 'Address'),
+    ]
+
+    title = models.CharField(max_length=100)
+    type = models.CharField(max_length=20, choices=CONTACT_TYPES)
+    primary = models.CharField(max_length=255)
+    secondary = models.CharField(max_length=255, blank=True, null=True)
+    description = models.TextField(blank=True, null=True)
+    icon = models.CharField(max_length=50, blank=True, null=True)
+    gradient = models.CharField(max_length=100, blank=True, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['title']
+
+    def __str__(self):
+        return f"{self.title} ({self.type})"
+
+
+
+# users
+class ContactMessage(models.Model):
+    STATUS_CHOICES = [
+        ('unread', 'Unread'),
+        ('read', 'Read'),
+    ]
+    
+    name = models.CharField(max_length=200)
+    email = models.EmailField()
+    phone = models.CharField(max_length=20, blank=True, null=True)
+    message = models.TextField()
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='unread')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'Contact Message'
+        verbose_name_plural = 'Contact Messages'
+    
+    def __str__(self):
+        return f"{self.name} - {self.email}"
